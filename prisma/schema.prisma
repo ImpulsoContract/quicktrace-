@@ -390,6 +390,9 @@ model ElaborationSale {
   quantity        Float?        // Cantidad vendida de la elaboración
   percentage      Float         // Porcentaje de la elaboración vendido (ej: 25.0)
   price           Float         // Precio de venta
+  vatRate         Float?        @default(0)
+  vatAmount       Float?        @default(0)
+  totalPrice      Float?
   date            DateTime      @default(now())
   isDraft         Boolean       @default(false)
   deliveryNoteNumber String?
@@ -450,6 +453,8 @@ model CombinedSale {
   id              Int               @id @default(autoincrement())
   date            DateTime          @default(now())
   totalPrice      Float             @default(0)
+  subtotal        Float?            @default(0)
+  totalVat        Float?            @default(0)
   notes           String?
   isDraft         Boolean           @default(false)
   deliveryNoteNumber String?
@@ -877,6 +882,9 @@ model CombinedSaleGoodsItem {
 
   quantity        Float
   price           Float
+  vatRate         Float?        @default(0)
+  vatAmount       Float?        @default(0)
+  totalPrice      Float?
   lotAllocations  Json?
 
   createdAt       DateTime      @default(now())

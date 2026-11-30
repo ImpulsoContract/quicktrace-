@@ -25790,6 +25790,7 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
     quantity: "",
     unitPrice: Number(elaboration?.unitPrice) > 0 ? Number(elaboration.unitPrice).toString() : "",
     price: "0.00",
+    vatRate: "10",
     date: new Date().toISOString().slice(0, 10)
   });
 
@@ -25927,6 +25928,7 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
       quantity: qty,
       unitPrice: calcUnitPrice,
       price: s.price != null ? Number(s.price).toFixed(2) : "0.00",
+      vatRate: s.vatRate !== undefined && s.vatRate !== null ? s.vatRate.toString() : "10",
       date: s.date ? new Date(s.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10)
     });
   };
@@ -25939,6 +25941,7 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
       quantity: "",
       unitPrice: Number(currentElab?.unitPrice) > 0 ? Number(currentElab.unitPrice).toString() : "",
       price: "0.00",
+      vatRate: "10",
       date: new Date().toISOString().slice(0, 10)
     });
   };
@@ -26011,6 +26014,7 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
           customerId: saleForm.customerId || null,
           quantity: qty,
           price: prc,
+          vatRate: parseFloat(saleForm.vatRate) || 0,
           date: saleForm.date
         })
       });
@@ -26336,10 +26340,10 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
                 />
               </div>
 
-              {/* Precio total (fijo / calculado) */}
+              {/* Base imponible (sin IVA) */}
               <div>
                 <label className="label">
-                  {t('elaboration_sales.total_price_label') || "Precio total"} ({profile?.currency || 'EUR'})
+                  {t('elaboration_sales.subtotal_label') || "Base imponible (sin IVA)"} ({profile?.currency || 'EUR'})
                 </label>
                 <input 
                   type="text" 
@@ -26347,8 +26351,48 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
                   disabled
                   className="input-field" 
                   value={saleForm.price || "0.00"} 
-                  style={{ background: '#f1f5f9', fontWeight: '800', color: 'var(--corp-green)', cursor: 'not-allowed' }}
+                  style={{ background: '#f1f5f9', fontWeight: '800', color: '#475569', cursor: 'not-allowed' }}
                 />
+              </div>
+
+              {/* Selector de tipo de IVA */}
+              <div>
+                <label className="label">
+                  {t('elaboration_sales.vat_rate_label') || "Tipo de IVA"} <span style={{ color: '#ef4444' }}>*</span>
+                </label>
+                <select
+                  className="input-field"
+                  value={saleForm.vatRate}
+                  onChange={(e) => setSaleForm({ ...saleForm, vatRate: e.target.value })}
+                  style={{ appearance: 'auto', fontWeight: '700' }}
+                >
+                  <option value="21">{t('elaboration_sales.vat_21') || "IVA 21%"}</option>
+                  <option value="10">{t('elaboration_sales.vat_10') || "IVA 10%"}</option>
+                  <option value="4">{t('elaboration_sales.vat_4') || "IVA 4%"}</option>
+                  <option value="0">{t('elaboration_sales.vat_0') || "Sin IVA (0%)"}</option>
+                </select>
+              </div>
+
+              {/* Total (con IVA) */}
+              <div>
+                <label className="label">
+                  {t('elaboration_sales.total_with_vat_label') || "Total (con IVA)"} ({profile?.currency || 'EUR'})
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <input 
+                    type="text" 
+                    readOnly
+                    disabled
+                    className="input-field" 
+                    value={(parseFloat(saleForm.price || 0) * (1 + (parseFloat(saleForm.vatRate || 0) / 100))).toFixed(2)} 
+                    style={{ background: '#f0fdf4', fontWeight: '900', color: 'var(--corp-green)', cursor: 'not-allowed', fontSize: '1rem' }}
+                  />
+                  {parseFloat(saleForm.vatRate || 0) > 0 && (
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', whiteSpace: 'nowrap' }}>
+                      (IVA: {(parseFloat(saleForm.price || 0) * (parseFloat(saleForm.vatRate || 0) / 100)).toFixed(2)} {profile?.currency || 'EUR'})
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* Fecha */}
@@ -26410,7 +26454,9 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
                     <th style={{ padding: '0.75rem 1rem', fontWeight: '800', color: '#64748b' }}>{t('elaboration_sales.col_date') || "Fecha"}</th>
                     <th style={{ padding: '0.75rem 1rem', fontWeight: '800', color: '#64748b' }}>{t('elaboration_sales.col_customer') || "Cliente"}</th>
                     <th style={{ padding: '0.75rem 1rem', fontWeight: '800', color: '#64748b' }}>{t('elaboration_sales.col_quantity') || "Cantidad"}</th>
-                    <th style={{ padding: '0.75rem 1rem', fontWeight: '800', color: '#64748b' }}>{t('elaboration_sales.col_price') || "Precio"}</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: '800', color: '#64748b' }}>{t('elaboration_sales.subtotal_label') || "Base"}</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: '800', color: '#64748b' }}>{t('elaboration_sales.col_vat') || "IVA"}</th>
+                    <th style={{ padding: '0.75rem 1rem', fontWeight: '800', color: '#64748b' }}>{t('elaboration_sales.total_price_label') || "Total"}</th>
                     <th style={{ padding: '0.75rem 1rem', fontWeight: '800', color: '#64748b', textAlign: 'right' }}>{t('elaboration_sales.col_actions') || "Acciones"}</th>
                   </tr>
                 </thead>
@@ -26455,8 +26501,16 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
                             : (totalProduced != null && s.percentage != null ? `${Math.round((totalProduced * s.percentage / 100) * 1000) / 1000} ${unit}`.trim() : `${s.percentage}%`)}
                         </span>
                       </td>
-                      <td style={{ padding: '0.75rem 1rem', fontWeight: '800', color: 'var(--text-main)' }}>
+                      <td style={{ padding: '0.75rem 1rem', fontWeight: '600', color: '#475569' }}>
                         {formatPrice(s.price, profile?.currency, locale)}
+                      </td>
+                      <td style={{ padding: '0.75rem 1rem', fontWeight: '600' }}>
+                        <span style={{ background: '#f1f5f9', color: '#475569', padding: '0.15rem 0.45rem', borderRadius: '0.25rem', fontSize: '0.75rem' }}>
+                          {s.vatRate !== null && s.vatRate !== undefined ? `${s.vatRate}%` : '0%'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '0.75rem 1rem', fontWeight: '800', color: 'var(--corp-green)' }}>
+                        {formatPrice(s.totalPrice != null ? s.totalPrice : (s.price + (s.vatAmount || (s.price * ((s.vatRate || 0) / 100)))), profile?.currency, locale)}
                       </td>
                       <td style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>
                         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>

@@ -131,6 +131,8 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: "Debes seleccionar al menos un producto para la venta combinada." }, { status: 400 });
     }
 
+    let totalSubtotal = 0;
+    let totalVatAmount = 0;
     let totalPrice = 0;
     const validatedElabItems = [];
     const validatedGoodsItems = [];
@@ -207,13 +209,24 @@ export async function PUT(req, { params }) {
         }
 
         const percentage = totalProduced > 0 ? (qty / totalProduced) * 100 : 0;
-        totalPrice += price;
+        const itemVatRate = item.vatRate !== undefined && item.vatRate !== null && !isNaN(parseFloat(item.vatRate))
+          ? parseFloat(item.vatRate)
+          : 10;
+        const itemVatAmount = Math.round(price * (itemVatRate / 100) * 100) / 100;
+        const itemTotalPrice = Math.round((price + itemVatAmount) * 100) / 100;
+
+        totalSubtotal += price;
+        totalVatAmount += itemVatAmount;
+        totalPrice += itemTotalPrice;
 
         validatedElabItems.push({
           elaborationId: elabId,
           quantity: Math.round(qty * 1000) / 1000,
           percentage: Math.round(percentage * 100) / 100,
-          price: Math.round(price * 100) / 100
+          price: Math.round(price * 100) / 100,
+          vatRate: itemVatRate,
+          vatAmount: itemVatAmount,
+          totalPrice: itemTotalPrice
         });
       }
     }
@@ -283,12 +296,23 @@ export async function PUT(req, { params }) {
           }, { status: 400 });
         }
 
-        totalPrice += price;
+        const itemVatRate = item.vatRate !== undefined && item.vatRate !== null && !isNaN(parseFloat(item.vatRate))
+          ? parseFloat(item.vatRate)
+          : 10;
+        const itemVatAmount = Math.round(price * (itemVatRate / 100) * 100) / 100;
+        const itemTotalPrice = Math.round((price + itemVatAmount) * 100) / 100;
+
+        totalSubtotal += price;
+        totalVatAmount += itemVatAmount;
+        totalPrice += itemTotalPrice;
 
         validatedGoodsItems.push({
           goodsForSaleId: gfsId,
           quantity: Math.round(qty * 1000) / 1000,
           price: Math.round(price * 100) / 100,
+          vatRate: itemVatRate,
+          vatAmount: itemVatAmount,
+          totalPrice: itemTotalPrice,
           lotAllocations: Array.isArray(item.lotAllocations) ? item.lotAllocations : null
         });
       }
@@ -389,6 +413,8 @@ export async function PUT(req, { params }) {
           ...(finalSellerId !== undefined ? { sellerId: finalSellerId } : {}),
           ...(finalSellerName !== undefined ? { sellerName: finalSellerName } : {}),
           date: saleDate,
+          subtotal: Math.round(totalSubtotal * 100) / 100,
+          totalVat: Math.round(totalVatAmount * 100) / 100,
           totalPrice: Math.round(totalPrice * 100) / 100,
           notes: notes ? notes.trim() : null,
           isDraft: isDraftSale,
@@ -406,6 +432,9 @@ export async function PUT(req, { params }) {
             quantity: item.quantity,
             percentage: item.percentage,
             price: item.price,
+            vatRate: item.vatRate,
+            vatAmount: item.vatAmount,
+            totalPrice: item.totalPrice,
             date: saleDate,
             isDraft: isDraftSale,
             deliveryNoteNumber: finalDeliveryNoteNumber,
@@ -522,6 +551,9 @@ export async function PUT(req, { params }) {
             goodsForSaleId: item.goodsForSaleId,
             quantity: item.quantity,
             price: item.price,
+            vatRate: item.vatRate,
+            vatAmount: item.vatAmount,
+            totalPrice: item.totalPrice,
             lotAllocations: finalLotAllocations
           }
         });

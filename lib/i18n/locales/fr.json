@@ -1793,7 +1793,16 @@
     "invoice_promo_isbue_title": "Utilisez-vous Isbue ?",
     "invoice_promo_isbue_badge": "Intégration disponible",
     "invoice_promo_isbue_desc": "Connectez votre compte Isbue ERP en quelques secondes et émettez vos factures en un seul clic.",
-    "invoice_promo_isbue_btn": "Intégrer Isbue"
+    "invoice_promo_isbue_btn": "Intégrer Isbue",
+    "vat_rate_label": "Taux de TVA",
+    "subtotal_label": "Sous-total (HT)",
+    "vat_amount_label": "Montant TVA",
+    "total_with_vat_label": "Total (TTC)",
+    "vat_21": "TVA 21%",
+    "vat_10": "TVA 10%",
+    "vat_4": "TVA 4%",
+    "vat_0": "Sans TVA (0%)",
+    "col_vat": "TVA"
   },
   "sales_report": {
     "btn_label": "Rapport des ventes",
@@ -2209,7 +2218,16 @@
     "page_subtitle": "Enregistrez, modifiez et consultez les ventes d'élaborations et de marchandises en vente",
     "select_customer": "Sélectionner un client",
     "included_lots": "Lots inclus dans la vente",
-    "lot_barcode_matched": "Lot correspondant"
+    "lot_barcode_matched": "Lot correspondant",
+    "vat_rate_label": "Taux de TVA",
+    "col_vat": "TVA",
+    "subtotal_label": "Base imposable (HT)",
+    "total_vat_label": "Total TVA",
+    "total_with_vat_label": "Total TTC",
+    "vat_21": "TVA 21%",
+    "vat_10": "TVA 10%",
+    "vat_4": "TVA 4%",
+    "vat_0": "Sans TVA (0%)"
   },
   "goods_for_sale": {
     "btn_label": "Marchandises en vente",
@@ -2453,7 +2471,10 @@
     "date_signature": "Date et signature :",
     "signature": "Signature :",
     "disclaimer": "Document attestant de la livraison physique des marchandises. Non valable comme facture fiscale.",
-    "page_indicator": "Page"
+    "page_indicator": "Page",
+    "col_vat": "TVA",
+    "table_subtotal": "Base imposable (HT)",
+    "table_vat": "Total TVA"
   },
   "product_families": {
     "sidebar_label": "Familles de produits",

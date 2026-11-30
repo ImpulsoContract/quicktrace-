@@ -207,6 +207,7 @@ export default function CombinedSalesModal({
         unitPrice: calcUnitP !== undefined && calcUnitP !== null ? calcUnitP.toString() : "0",
         quantity: s.quantity != null ? s.quantity.toString() : "",
         price: s.price != null ? Number(s.price).toFixed(2) : "0.00",
+        vatRate: s.vatRate !== undefined && s.vatRate !== null ? s.vatRate.toString() : "10",
         searchQuery: ''
       };
     });
@@ -232,6 +233,7 @@ export default function CombinedSalesModal({
         unitPrice: calcUnitP !== undefined && calcUnitP !== null ? calcUnitP.toString() : "0",
         quantity: gs.quantity != null ? gs.quantity.toString() : "",
         price: gs.price != null ? Number(gs.price).toFixed(2) : "0.00",
+        vatRate: gs.vatRate !== undefined && gs.vatRate !== null ? gs.vatRate.toString() : "10",
         searchQuery: '',
         lotAllocations: Array.isArray(gs.lotAllocations) ? gs.lotAllocations : []
       };
@@ -284,6 +286,7 @@ export default function CombinedSalesModal({
           unitPrice: '',
           quantity: '',
           price: '0.00',
+          vatRate: '10',
           searchQuery: ''
         }
       ];
@@ -309,6 +312,7 @@ export default function CombinedSalesModal({
           unitPrice: '',
           quantity: '',
           price: '0.00',
+          vatRate: '10',
           searchQuery: '',
           lotAllocations: []
         }
@@ -493,13 +497,25 @@ export default function CombinedSalesModal({
     if (activeSearchIdx === index) setActiveSearchIdx(null);
   };
 
-  // Compute total price
-  const totalPrice = useMemo(() => {
+  // Compute subtotal, total VAT and total price
+  const subtotal = useMemo(() => {
     return saleItems.reduce((sum, item) => {
       const p = parseFloat(item.price?.toString().replace(',', '.')) || 0;
       return sum + p;
     }, 0);
   }, [saleItems]);
+
+  const totalVat = useMemo(() => {
+    return saleItems.reduce((sum, item) => {
+      const p = parseFloat(item.price?.toString().replace(',', '.')) || 0;
+      const r = parseFloat(item.vatRate !== undefined && item.vatRate !== null ? item.vatRate : 10) || 0;
+      return sum + (p * (r / 100));
+    }, 0);
+  }, [saleItems]);
+
+  const totalPrice = useMemo(() => {
+    return Math.round((subtotal + totalVat) * 100) / 100;
+  }, [subtotal, totalVat]);
 
   // Validate form items
   const formErrors = useMemo(() => {
@@ -584,14 +600,26 @@ export default function CombinedSalesModal({
         date: formDate,
         notes: formNotes,
         isDraft: saveAsDraft,
-        items: saleItems.map(it => ({
-          type: it.type,
-          elaborationId: it.type === 'elaboration' ? it.elaborationId : null,
-          goodsForSaleId: it.type === 'goods_for_sale' ? it.goodsForSaleId : null,
-          quantity: parseFloat(it.quantity.toString().replace(',', '.')),
-          price: parseFloat(it.price.toString().replace(',', '.')),
-          lotAllocations: it.lotAllocations || []
-        }))
+        items: saleItems.map(it => {
+          const p = parseFloat(it.price.toString().replace(',', '.'));
+          const r = parseFloat(it.vatRate !== undefined && it.vatRate !== null ? it.vatRate : 10) || 0;
+          const lineVat = Math.round(p * (r / 100) * 100) / 100;
+          const lineTotal = Math.round((p + lineVat) * 100) / 100;
+          return {
+            type: it.type,
+            elaborationId: it.type === 'elaboration' ? it.elaborationId : null,
+            goodsForSaleId: it.type === 'goods_for_sale' ? it.goodsForSaleId : null,
+            quantity: parseFloat(it.quantity.toString().replace(',', '.')),
+            price: p,
+            vatRate: r,
+            vatAmount: lineVat,
+            totalPrice: lineTotal,
+            lotAllocations: it.lotAllocations || []
+          };
+        }),
+        subtotal: Math.round(subtotal * 100) / 100,
+        totalVat: Math.round(totalVat * 100) / 100,
+        totalPrice: Math.round(totalPrice * 100) / 100
       };
 
       const url = editingSaleId 
@@ -1390,7 +1418,9 @@ export default function CombinedSalesModal({
                                   <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', color: '#64748b' }}>{t('combined_sales.col_product') || "Elaboración / Mercancía"}</th>
                                   <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', color: '#64748b' }}>Lote / Tipo</th>
                                   <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', color: '#64748b', textAlign: 'right' }}>Cantidad</th>
-                                  <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', color: '#64748b', textAlign: 'right' }}>Precio</th>
+                                  <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', color: '#64748b', textAlign: 'right' }}>Base</th>
+                                  <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', color: '#64748b', textAlign: 'center' }}>IVA</th>
+                                  <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', color: '#64748b', textAlign: 'right' }}>Total</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -1408,8 +1438,16 @@ export default function CombinedSalesModal({
                                     <td style={{ padding: '0.6rem 0.85rem', textAlign: 'right', fontWeight: '700', color: 'var(--corp-green)' }}>
                                       {s.quantity != null ? `${s.quantity} ${s.elaboration?.quantityUnit || 'ud'}` : `${s.percentage}%`}
                                     </td>
-                                    <td style={{ padding: '0.6rem 0.85rem', textAlign: 'right', fontWeight: '800', color: 'var(--text-main)' }}>
+                                    <td style={{ padding: '0.6rem 0.85rem', textAlign: 'right', fontWeight: '600', color: '#475569' }}>
                                       {s.price.toFixed(2)} {currencySymbol}
+                                    </td>
+                                    <td style={{ padding: '0.6rem 0.85rem', textAlign: 'center' }}>
+                                      <span style={{ background: '#f1f5f9', color: '#475569', padding: '0.1rem 0.35rem', borderRadius: '0.25rem', fontSize: '0.72rem', fontWeight: '700' }}>
+                                        {s.vatRate !== null && s.vatRate !== undefined ? `${s.vatRate}%` : '0%'}
+                                      </span>
+                                    </td>
+                                    <td style={{ padding: '0.6rem 0.85rem', textAlign: 'right', fontWeight: '800', color: 'var(--corp-green)' }}>
+                                      {(s.totalPrice != null ? s.totalPrice : (s.price + (s.vatAmount || 0))).toFixed(2)} {currencySymbol}
                                     </td>
                                   </tr>
                                 ))}
@@ -1434,8 +1472,16 @@ export default function CombinedSalesModal({
                                     <td style={{ padding: '0.6rem 0.85rem', textAlign: 'right', fontWeight: '700', color: '#0284c7' }}>
                                       {gs.quantity} {gs.goodsForSale?.unit || 'ud'}
                                     </td>
-                                    <td style={{ padding: '0.6rem 0.85rem', textAlign: 'right', fontWeight: '800', color: 'var(--text-main)' }}>
+                                    <td style={{ padding: '0.6rem 0.85rem', textAlign: 'right', fontWeight: '600', color: '#475569' }}>
                                       {gs.price.toFixed(2)} {currencySymbol}
+                                    </td>
+                                    <td style={{ padding: '0.6rem 0.85rem', textAlign: 'center' }}>
+                                      <span style={{ background: '#f1f5f9', color: '#475569', padding: '0.1rem 0.35rem', borderRadius: '0.25rem', fontSize: '0.72rem', fontWeight: '700' }}>
+                                        {gs.vatRate !== null && gs.vatRate !== undefined ? `${gs.vatRate}%` : '0%'}
+                                      </span>
+                                    </td>
+                                    <td style={{ padding: '0.6rem 0.85rem', textAlign: 'right', fontWeight: '800', color: 'var(--corp-green)' }}>
+                                      {(gs.totalPrice != null ? gs.totalPrice : (gs.price + (gs.vatAmount || 0))).toFixed(2)} {currencySymbol}
                                     </td>
                                   </tr>
                                 ))}
@@ -1585,10 +1631,13 @@ export default function CombinedSalesModal({
                         <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', width: '150px' }}>
                           {t('combined_sales.col_quantity') || "Cantidad a vender"}
                         </th>
-                        <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', width: '150px' }}>
+                        <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', width: '140px' }}>
                           {t('combined_sales.col_unit_price') || "Precio unitario"}
                         </th>
-                        <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', width: '140px' }}>
+                        <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', width: '130px' }}>
+                          {t('combined_sales.col_vat') || "Tipo de IVA"}
+                        </th>
+                        <th style={{ padding: '0.6rem 0.85rem', fontWeight: '800', width: '150px' }}>
                           {t('combined_sales.col_total_price') || "Precio total"}
                         </th>
                         <th style={{ padding: '0.6rem 0.85rem', width: '45px', textAlign: 'center' }}></th>
@@ -2005,29 +2054,65 @@ export default function CombinedSalesModal({
                               </div>
                             </td>
 
-                            {/* Column 5: Total Price (fixed / calculated) */}
+                            {/* Column 5: VAT Rate */}
                             <td style={{ padding: '0.75rem 0.85rem' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                <input
-                                  type="text"
-                                  readOnly
-                                  disabled
-                                  className="input-field"
-                                  value={item.price || "0.00"}
-                                  style={{
-                                    margin: 0,
-                                    padding: '0.4rem 0.6rem',
-                                    fontSize: '0.85rem',
-                                    fontWeight: '800',
-                                    color: 'var(--corp-green)',
-                                    background: '#f1f5f9',
-                                    cursor: 'not-allowed'
-                                  }}
-                                />
-                                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: '700' }}>
-                                  {currencySymbol}
-                                </span>
-                              </div>
+                              <select
+                                disabled={!isSelected}
+                                className="input-field"
+                                value={item.vatRate !== undefined && item.vatRate !== null ? item.vatRate : "10"}
+                                onChange={(e) => handleUpdateItem(idx, "vatRate", e.target.value)}
+                                style={{
+                                  margin: 0,
+                                  padding: '0.4rem 0.5rem',
+                                  fontSize: '0.82rem',
+                                  fontWeight: '700',
+                                  appearance: 'auto',
+                                  minWidth: '105px',
+                                  background: !isSelected ? '#f8fafc' : '#ffffff'
+                                }}
+                              >
+                                <option value="21">{t('combined_sales.vat_21') || "IVA 21%"}</option>
+                                <option value="10">{t('combined_sales.vat_10') || "IVA 10%"}</option>
+                                <option value="4">{t('combined_sales.vat_4') || "IVA 4%"}</option>
+                                <option value="0">{t('combined_sales.vat_0') || "Sin IVA (0%)"}</option>
+                              </select>
+                            </td>
+
+                            {/* Column 6: Total Price (with VAT) */}
+                            <td style={{ padding: '0.75rem 0.85rem' }}>
+                              {(() => {
+                                const baseVal = parseFloat(item.price?.toString().replace(',', '.')) || 0;
+                                const rateVal = parseFloat(item.vatRate !== undefined && item.vatRate !== null ? item.vatRate : 10) || 0;
+                                const totalVal = (baseVal * (1 + (rateVal / 100))).toFixed(2);
+                                return (
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                      <input
+                                        type="text"
+                                        readOnly
+                                        disabled
+                                        className="input-field"
+                                        value={totalVal}
+                                        style={{
+                                          margin: 0,
+                                          padding: '0.4rem 0.6rem',
+                                          fontSize: '0.85rem',
+                                          fontWeight: '800',
+                                          color: 'var(--corp-green)',
+                                          background: '#f0fdf4',
+                                          cursor: 'not-allowed'
+                                        }}
+                                      />
+                                      <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: '700' }}>
+                                        {currencySymbol}
+                                      </span>
+                                    </div>
+                                    <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                      Base: {baseVal.toFixed(2)} {currencySymbol}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </td>
 
                             {/* Column 5: Remove */}
@@ -2121,13 +2206,31 @@ export default function CombinedSalesModal({
               flexWrap: 'wrap',
               gap: '1rem'
             }}>
-              <div>
-                <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-muted)', display: 'block' }}>
-                  {t('combined_sales.total_price') || "Total de la venta combinada"}
-                </span>
-                <span style={{ fontSize: '1.75rem', fontWeight: '900', color: 'var(--corp-green)' }}>
-                  {totalPrice.toFixed(2)} {currencySymbol}
-                </span>
+              <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <div>
+                  <span style={{ fontSize: '0.78rem', fontWeight: '700', color: 'var(--text-muted)', display: 'block' }}>
+                    {t('combined_sales.subtotal_label') || "Base imponible"}
+                  </span>
+                  <span style={{ fontSize: '1.15rem', fontWeight: '800', color: '#475569' }}>
+                    {subtotal.toFixed(2)} {currencySymbol}
+                  </span>
+                </div>
+                <div>
+                  <span style={{ fontSize: '0.78rem', fontWeight: '700', color: 'var(--text-muted)', display: 'block' }}>
+                    {t('combined_sales.total_vat_label') || "Total IVA"}
+                  </span>
+                  <span style={{ fontSize: '1.15rem', fontWeight: '800', color: '#475569' }}>
+                    {totalVat.toFixed(2)} {currencySymbol}
+                  </span>
+                </div>
+                <div style={{ borderLeft: '2px solid var(--border)', paddingLeft: '1.25rem' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: '700', color: 'var(--text-muted)', display: 'block' }}>
+                    {t('combined_sales.total_with_vat_label') || "Total con IVA"}
+                  </span>
+                  <span style={{ fontSize: '1.75rem', fontWeight: '900', color: 'var(--corp-green)' }}>
+                    {totalPrice.toFixed(2)} {currencySymbol}
+                  </span>
+                </div>
               </div>
 
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>

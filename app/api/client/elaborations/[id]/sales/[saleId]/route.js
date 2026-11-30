@@ -47,18 +47,33 @@ export async function DELETE(req, { params }) {
       const remainingSales = await prisma.elaborationSale.count({
         where: { combinedSaleId: sale.combinedSaleId }
       });
-      if (remainingSales === 0) {
+      const remainingElabsCount = await prisma.elaborationSale.count({
+        where: { combinedSaleId: sale.combinedSaleId }
+      });
+      const remainingGoodsCount = await prisma.combinedSaleGoodsItem.count({
+        where: { combinedSaleId: sale.combinedSaleId }
+      });
+      if (remainingElabsCount === 0 && remainingGoodsCount === 0) {
         await prisma.combinedSale.delete({
           where: { id: sale.combinedSaleId }
         }).catch(() => {});
       } else {
-        const remaining = await prisma.elaborationSale.findMany({
+        const remainingElabs = await prisma.elaborationSale.findMany({
           where: { combinedSaleId: sale.combinedSaleId }
         });
-        const newTotal = remaining.reduce((acc, cur) => acc + (cur.price || 0), 0);
+        const remainingGoods = await prisma.combinedSaleGoodsItem.findMany({
+          where: { combinedSaleId: sale.combinedSaleId }
+        });
+        const newSubtotal = Math.round((remainingElabs.reduce((acc, cur) => acc + (cur.price || 0), 0) + remainingGoods.reduce((acc, cur) => acc + (cur.price || 0), 0)) * 100) / 100;
+        const newTotalVat = Math.round((remainingElabs.reduce((acc, cur) => acc + (cur.vatAmount || 0), 0) + remainingGoods.reduce((acc, cur) => acc + (cur.vatAmount || 0), 0)) * 100) / 100;
+        const newTotalPrice = Math.round((remainingElabs.reduce((acc, cur) => acc + (cur.totalPrice != null ? cur.totalPrice : cur.price || 0), 0) + remainingGoods.reduce((acc, cur) => acc + (cur.totalPrice != null ? cur.totalPrice : cur.price || 0), 0)) * 100) / 100;
         await prisma.combinedSale.update({
           where: { id: sale.combinedSaleId },
-          data: { totalPrice: newTotal }
+          data: {
+            subtotal: newSubtotal,
+            totalVat: newTotalVat,
+            totalPrice: newTotalPrice
+          }
         }).catch(() => {});
       }
     }
@@ -107,7 +122,7 @@ export async function PATCH(req, { params }) {
     }
 
     const body = await req.json();
-    const { customerId, quantity, percentage, price, date } = body;
+    const { customerId, quantity, percentage, price, date, vatRate } = body;
 
     const totalProduced = parseFloat(sale.elaboration.quantityProduced?.toString().replace(',', '.')) || null;
     const unit = sale.elaboration.quantityUnit || "";
@@ -189,6 +204,12 @@ export async function PATCH(req, { params }) {
       }
     }
 
+    const parsedVatRate = vatRate !== undefined && vatRate !== null && !isNaN(parseFloat(vatRate))
+      ? parseFloat(vatRate)
+      : (sale.vatRate !== null && sale.vatRate !== undefined ? sale.vatRate : 10);
+    const calculatedVatAmount = Math.round(parsedPrice * (parsedVatRate / 100) * 100) / 100;
+    const calculatedTotalPrice = Math.round((parsedPrice + calculatedVatAmount) * 100) / 100;
+
     const updatedSale = await prisma.elaborationSale.update({
       where: { id: saleId },
       data: {
@@ -196,12 +217,35 @@ export async function PATCH(req, { params }) {
         quantity: parsedQuantity != null ? Math.round(parsedQuantity * 1000) / 1000 : null,
         percentage: Math.round(parsedPercentage * 100) / 100,
         price: parsedPrice,
+        vatRate: parsedVatRate,
+        vatAmount: calculatedVatAmount,
+        totalPrice: calculatedTotalPrice,
         date: date ? new Date(date) : undefined
       },
       include: {
         customer: true
       }
     });
+
+    if (sale.combinedSaleId) {
+      const remainingElabs = await prisma.elaborationSale.findMany({
+        where: { combinedSaleId: sale.combinedSaleId }
+      });
+      const remainingGoods = await prisma.combinedSaleGoodsItem.findMany({
+        where: { combinedSaleId: sale.combinedSaleId }
+      });
+      const newSubtotal = Math.round((remainingElabs.reduce((acc, cur) => acc + (cur.price || 0), 0) + remainingGoods.reduce((acc, cur) => acc + (cur.price || 0), 0)) * 100) / 100;
+      const newTotalVat = Math.round((remainingElabs.reduce((acc, cur) => acc + (cur.vatAmount || 0), 0) + remainingGoods.reduce((acc, cur) => acc + (cur.vatAmount || 0), 0)) * 100) / 100;
+      const newTotalPrice = Math.round((remainingElabs.reduce((acc, cur) => acc + (cur.totalPrice != null ? cur.totalPrice : cur.price || 0), 0) + remainingGoods.reduce((acc, cur) => acc + (cur.totalPrice != null ? cur.totalPrice : cur.price || 0), 0)) * 100) / 100;
+      await prisma.combinedSale.update({
+        where: { id: sale.combinedSaleId },
+        data: {
+          subtotal: newSubtotal,
+          totalVat: newTotalVat,
+          totalPrice: newTotalPrice
+        }
+      }).catch(() => {});
+    }
 
     return NextResponse.json({ success: true, data: updatedSale });
   } catch (error) {

@@ -142,7 +142,9 @@ export async function POST(request, { params }) {
           desc: itemDesc,
           units,
           price: subtotal,
-          tax: profile.stelorderTax !== undefined && profile.stelorderTax !== null ? profile.stelorderTax : 10
+          tax: (s.vatRate !== undefined && s.vatRate !== null)
+            ? s.vatRate
+            : (profile.stelorderTax !== undefined && profile.stelorderTax !== null ? profile.stelorderTax : 10)
         };
       });
 
@@ -159,7 +161,9 @@ export async function POST(request, { params }) {
           desc: itemDesc,
           units,
           price: subtotal,
-          tax: profile.stelorderTax !== undefined && profile.stelorderTax !== null ? profile.stelorderTax : 10
+          tax: (gs.vatRate !== undefined && gs.vatRate !== null)
+            ? gs.vatRate
+            : (profile.stelorderTax !== undefined && profile.stelorderTax !== null ? profile.stelorderTax : 10)
         };
       });
 
@@ -237,7 +241,9 @@ export async function POST(request, { params }) {
           desc: itemDesc,
           units,
           price: subtotal,
-          tax: profile.isbueTax !== undefined && profile.isbueTax !== null ? profile.isbueTax : 10
+          tax: (s.vatRate !== undefined && s.vatRate !== null)
+            ? s.vatRate
+            : (profile.isbueTax !== undefined && profile.isbueTax !== null ? profile.isbueTax : 10)
         };
       });
 
@@ -254,7 +260,9 @@ export async function POST(request, { params }) {
           desc: itemDesc,
           units,
           price: subtotal,
-          tax: profile.isbueTax !== undefined && profile.isbueTax !== null ? profile.isbueTax : 10
+          tax: (gs.vatRate !== undefined && gs.vatRate !== null)
+            ? gs.vatRate
+            : (profile.isbueTax !== undefined && profile.isbueTax !== null ? profile.isbueTax : 10)
         };
       });
 
@@ -445,7 +453,7 @@ export async function POST(request, { params }) {
         desc: itemDesc,
         units,
         subtotal,
-        tax: taxRate
+        tax: (s.vatRate !== undefined && s.vatRate !== null) ? s.vatRate : taxRate
       };
     });
 
@@ -462,7 +470,7 @@ export async function POST(request, { params }) {
         desc: itemDesc,
         units,
         subtotal,
-        tax: taxRate
+        tax: (gs.vatRate !== undefined && gs.vatRate !== null) ? gs.vatRate : taxRate
       };
     });
 
@@ -486,7 +494,7 @@ export async function POST(request, { params }) {
         description: itemDesc,
         units,
         price,
-        tax: taxRate
+        tax: (s.vatRate !== undefined && s.vatRate !== null) ? s.vatRate : taxRate
       };
     });
 
@@ -503,7 +511,7 @@ export async function POST(request, { params }) {
         description: itemDesc,
         units,
         price,
-        tax: taxRate
+        tax: (gs.vatRate !== undefined && gs.vatRate !== null) ? gs.vatRate : taxRate
       };
     });
 

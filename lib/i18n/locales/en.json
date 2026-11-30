@@ -1798,7 +1798,16 @@
     "invoice_promo_isbue_title": "Do you use Isbue?",
     "invoice_promo_isbue_badge": "Integration available",
     "invoice_promo_isbue_desc": "Connect your Isbue ERP account in seconds and issue invoices with a single click.",
-    "invoice_promo_isbue_btn": "Integrate Isbue"
+    "invoice_promo_isbue_btn": "Integrate Isbue",
+    "vat_rate_label": "VAT Rate",
+    "subtotal_label": "Subtotal (excl. VAT)",
+    "vat_amount_label": "VAT Amount",
+    "total_with_vat_label": "Total (incl. VAT)",
+    "vat_21": "VAT 21%",
+    "vat_10": "VAT 10%",
+    "vat_4": "VAT 4%",
+    "vat_0": "No VAT (0%)",
+    "col_vat": "VAT"
   },
   "sales_report": {
     "btn_label": "Sales Report",
@@ -2214,7 +2223,16 @@
     "page_subtitle": "Register, edit and consult sales of elaborations and goods for sale",
     "select_customer": "Select customer",
     "included_lots": "Lots included in sale",
-    "lot_barcode_matched": "Matching lot"
+    "lot_barcode_matched": "Matching lot",
+    "vat_rate_label": "VAT Rate",
+    "col_vat": "VAT",
+    "subtotal_label": "Taxable Base",
+    "total_vat_label": "Total VAT",
+    "total_with_vat_label": "Total incl. VAT",
+    "vat_21": "VAT 21%",
+    "vat_10": "VAT 10%",
+    "vat_4": "VAT 4%",
+    "vat_0": "No VAT (0%)"
   },
   "goods_for_sale": {
     "btn_label": "Goods for sale",
@@ -2458,7 +2476,10 @@
     "date_signature": "Date and signature:",
     "signature": "Signature:",
     "disclaimer": "Proof of physical delivery of goods. Not valid as a tax invoice.",
-    "page_indicator": "Page"
+    "page_indicator": "Page",
+    "col_vat": "VAT",
+    "table_subtotal": "Taxable Base",
+    "table_vat": "Total VAT"
   },
   "product_families": {
     "sidebar_label": "Product Families",

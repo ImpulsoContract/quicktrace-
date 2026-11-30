@@ -1798,7 +1798,16 @@
     "invoice_promo_isbue_title": "¿Utilizas Isbue?",
     "invoice_promo_isbue_badge": "Integración disponible",
     "invoice_promo_isbue_desc": "Conecta tu cuenta de Isbue ERP en pocos segundos introduciendo tu API Key y podrás emitir y descargar tus facturas con un solo clic.",
-    "invoice_promo_isbue_btn": "Integrar Isbue"
+    "invoice_promo_isbue_btn": "Integrar Isbue",
+    "vat_rate_label": "Tipo de IVA",
+    "subtotal_label": "Base imponible (sin IVA)",
+    "vat_amount_label": "Cuota de IVA",
+    "total_with_vat_label": "Total (con IVA)",
+    "vat_21": "IVA 21%",
+    "vat_10": "IVA 10%",
+    "vat_4": "IVA 4%",
+    "vat_0": "Sin IVA (0%)",
+    "col_vat": "IVA"
   },
   "sales_report": {
     "btn_label": "Informe de ventas",
@@ -2214,7 +2223,16 @@
     "page_subtitle": "Registra, edita y consulta ventas de elaboraciones y mercancías en venta",
     "select_customer": "Seleccionar cliente",
     "included_lots": "Lotes incluidos en la venta",
-    "lot_barcode_matched": "Lote coincidente"
+    "lot_barcode_matched": "Lote coincidente",
+    "vat_rate_label": "Tipo de IVA",
+    "col_vat": "IVA",
+    "subtotal_label": "Base imponible",
+    "total_vat_label": "Total IVA",
+    "total_with_vat_label": "Total con IVA",
+    "vat_21": "IVA 21%",
+    "vat_10": "IVA 10%",
+    "vat_4": "IVA 4%",
+    "vat_0": "Sin IVA (0%)"
   },
   "goods_for_sale": {
     "btn_label": "Mercancías en venta",
@@ -2458,7 +2476,10 @@
     "date_signature": "Fecha y firma:",
     "signature": "Firma:",
     "disclaimer": "Documento acreditativo de entrega física de mercancía. No válido como factura fiscal.",
-    "page_indicator": "Pág."
+    "page_indicator": "Pág.",
+    "col_vat": "IVA",
+    "table_subtotal": "Base imponible",
+    "table_vat": "Total IVA"
   },
   "product_families": {
     "sidebar_label": "Familias de productos",

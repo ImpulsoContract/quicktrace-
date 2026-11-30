@@ -117,7 +117,7 @@ export async function POST(req, { params }) {
     }
 
     const body = await req.json();
-    const { customerId, quantity, percentage, price, date } = body;
+    const { customerId, quantity, percentage, price, date, vatRate } = body;
 
     const totalProduced = parseFloat(elaboration.quantityProduced?.toString().replace(',', '.')) || null;
     const unit = elaboration.quantityUnit || "";
@@ -214,6 +214,12 @@ export async function POST(req, { params }) {
         data: { nextDeliveryNoteNumber: nextNum + 1 }
       });
 
+      const parsedVatRate = vatRate !== undefined && vatRate !== null && !isNaN(parseFloat(vatRate))
+        ? parseFloat(vatRate)
+        : 10;
+      const calculatedVatAmount = Math.round(parsedPrice * (parsedVatRate / 100) * 100) / 100;
+      const calculatedTotalPrice = Math.round((parsedPrice + calculatedVatAmount) * 100) / 100;
+
       return tx.elaborationSale.create({
         data: {
           elaborationId,
@@ -221,6 +227,9 @@ export async function POST(req, { params }) {
           quantity: parsedQuantity != null ? Math.round(parsedQuantity * 1000) / 1000 : null,
           percentage: Math.round(parsedPercentage * 100) / 100,
           price: parsedPrice,
+          vatRate: parsedVatRate,
+          vatAmount: calculatedVatAmount,
+          totalPrice: calculatedTotalPrice,
           date: date ? new Date(date) : new Date(),
           deliveryNoteNumber: assignedDeliveryNoteNumber,
           clientProfileId: targetProfileId
