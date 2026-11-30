@@ -71,6 +71,7 @@ export async function POST(req, { params }) {
       data: {
         name,
         price: originalRecipe.price || 0,
+        vatRate: originalRecipe.vatRate !== null && originalRecipe.vatRate !== undefined ? originalRecipe.vatRate : 10,
         clientProfileId: profile.id,
         lotesMandatory: originalRecipe.lotesMandatory,
         quantitiesMandatory: originalRecipe.quantitiesMandatory,

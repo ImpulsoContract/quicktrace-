@@ -170,6 +170,7 @@ export async function PATCH(req, { params }) {
         quantityUnit: quantityUnit !== undefined ? quantityUnit : undefined,
         netWeight: netWeight !== undefined ? netWeight : undefined,
         unitPrice: unitPrice !== undefined ? (parseFloat(unitPrice?.toString().replace(',', '.')) || 0) : undefined,
+        vatRate: data.vatRate !== undefined && data.vatRate !== null && data.vatRate !== "" ? (parseFloat(data.vatRate.toString().replace(',', '.')) || 0) : undefined,
         extraInfo: extraInfo !== undefined ? extraInfo : undefined,
         ...(totalCost !== undefined ? { costPrice: totalCost } : {}),
         ...(ingredients && Array.isArray(ingredients) ? {

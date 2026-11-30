@@ -334,6 +334,9 @@ export default function CombinedSalesModal({
       item.availableStock = elab.availableStock;
       item.unit = elab.quantityUnit || "unidades";
       item.unitPrice = defaultUnitP.toString();
+      if (elab.vatRate !== undefined && elab.vatRate !== null) {
+        item.vatRate = elab.vatRate.toString();
+      }
       item.searchQuery = '';
       if (item.quantity) {
         const qtyNum = parseFloat(item.quantity.toString().replace(',', '.'));
@@ -365,6 +368,9 @@ export default function CombinedSalesModal({
       item.availableStock = gfs.stock || 0;
       item.unit = gfs.unit || "unidades";
       item.unitPrice = defaultUnitP.toString();
+      if (gfs.vatRate !== undefined && gfs.vatRate !== null) {
+        item.vatRate = gfs.vatRate.toString();
+      }
       item.searchQuery = '';
       item.barcode = preselectedLot?.barcode || gfs.barcode || null;
 

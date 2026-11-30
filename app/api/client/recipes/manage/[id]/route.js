@@ -85,6 +85,7 @@ export async function PATCH(req, { params }) {
         data: {
           name,
           price: body.price !== undefined ? (body.price === null || body.price === "" ? 0 : parseFloat(String(body.price).replace(',', '.'))) : undefined,
+          vatRate: body.vatRate !== undefined ? (body.vatRate === null || body.vatRate === "" ? 10 : parseFloat(body.vatRate)) : undefined,
           expiryDays: expiryDays ? parseInt(expiryDays) : 0,
           expiryType: expiryType || "EXPIRATION",
           hasDryingRoom: !!body.hasDryingRoom,

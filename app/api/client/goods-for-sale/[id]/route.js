@@ -50,7 +50,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ success: true, data: updated });
     }
 
-    const { name, unit, salePrice, isArchived, barcode } = body;
+    const { name, unit, salePrice, isArchived, barcode, vatRate } = body;
 
     const trimmedName = (name || "").trim();
     const trimmedUnit = (unit || "").trim();
@@ -90,6 +90,11 @@ export async function PUT(req, { params }) {
 
     if (barcode !== undefined) {
       updateData.barcode = barcode ? barcode.trim() : null;
+    }
+
+    if (vatRate !== undefined) {
+      const parsedVat = parseFloat(vatRate?.toString().replace(',', '.'));
+      updateData.vatRate = isNaN(parsedVat) ? 10 : parsedVat;
     }
 
     if (isArchived !== undefined) {

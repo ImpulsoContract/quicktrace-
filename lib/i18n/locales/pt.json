@@ -2088,7 +2088,9 @@
     "col_header_elaboration": "Elaboração",
     "col_header_conservation": "Conservação",
     "recipe_price_label": "Preço de venda na ementa",
-    "price_clarification_text": "Este preço aplica-se apenas à ementa de produtos que pode gerar em PDF."
+    "price_clarification_text": "Este preço aplica-se apenas à ementa de produtos que pode gerar em PDF.",
+    "vat_rate_label": "Taxa de IVA",
+    "vat_rate_help": "Esta taxa de IVA será pré-carregada automaticamente ao registar uma elaboração desta receita."
   },
   "oil_collection": {
     "title": "Recolha de óleos de fritura",

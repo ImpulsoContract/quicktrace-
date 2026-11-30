@@ -352,6 +352,7 @@ export async function POST(req) {
         netWeight: data.netWeight,
         preparationTime: data.preparationTime,
         unitPrice: parseFloat(data.unitPrice?.toString().replace(',', '.')) || 0,
+        vatRate: data.vatRate !== undefined && data.vatRate !== null && data.vatRate !== "" ? (parseFloat(data.vatRate.toString().replace(',', '.')) || 0) : 10,
         laborCostHourlyRate: profile.laborCostHourlyRate || 0,
         costPrice: totalCost,
         extraInfo: data.extraInfo,
@@ -445,6 +446,7 @@ export async function PATCH(req) {
       netWeight,
       preparationTime,
       unitPrice: unitPrice !== undefined ? (parseFloat(unitPrice?.toString().replace(',', '.')) || 0) : undefined,
+      vatRate: data.vatRate !== undefined && data.vatRate !== null && data.vatRate !== "" ? (parseFloat(data.vatRate.toString().replace(',', '.')) || 0) : undefined,
       extraInfo: extraInfo !== undefined ? extraInfo : undefined,
     };
 

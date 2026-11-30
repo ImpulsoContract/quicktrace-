@@ -29,6 +29,7 @@ export default function GoodsForSaleModal({
     name: "",
     unit: "",
     salePrice: "",
+    vatRate: "10",
     barcode: ""
   });
 
@@ -73,7 +74,7 @@ export default function GoodsForSaleModal({
       fetchItems("active");
       setEditingId(null);
       setExpandedItemId(null);
-      setFormData({ name: "", unit: "", salePrice: "", barcode: "" });
+      setFormData({ name: "", unit: "", salePrice: "", vatRate: "10", barcode: "" });
       setSearchTerm("");
     }
   }, [isOpen]);
@@ -93,13 +94,14 @@ export default function GoodsForSaleModal({
       name: item.name,
       unit: item.unit,
       salePrice: item.salePrice != null ? item.salePrice.toString() : "",
+      vatRate: item.vatRate != null ? item.vatRate.toString() : "10",
       barcode: item.barcode || ""
     });
   };
 
   const handleCancelEdit = () => {
     setEditingId(null);
-    setFormData({ name: "", unit: "", salePrice: "", barcode: "" });
+    setFormData({ name: "", unit: "", salePrice: "", vatRate: "10", barcode: "" });
   };
 
   const handleSubmit = async (e) => {
@@ -137,6 +139,7 @@ export default function GoodsForSaleModal({
           name: trimmedName,
           unit: trimmedUnit,
           salePrice: parsedPrice,
+          vatRate: parseFloat(formData.vatRate) || 0,
           barcode: formData.barcode ? formData.barcode.trim() : null
         })
       });
@@ -490,6 +493,24 @@ export default function GoodsForSaleModal({
                     </div>
                   </div>
 
+                  {/* Tipo de IVA */}
+                  <div>
+                    <label className="label" style={{ fontSize: '0.8rem', fontWeight: '700', marginBottom: '0.35rem', display: 'block' }}>
+                      {t('recipes.vat_rate_label') || "Tipo de IVA"}
+                    </label>
+                    <select
+                      className="input-field"
+                      value={formData.vatRate !== undefined && formData.vatRate !== null ? formData.vatRate.toString() : "10"}
+                      onChange={(e) => setFormData({ ...formData, vatRate: e.target.value })}
+                      style={{ margin: 0, fontSize: '0.88rem', appearance: 'auto', fontWeight: '600' }}
+                    >
+                      <option value="21">{t('combined_sales.vat_21') || "IVA 21%"}</option>
+                      <option value="10">{t('combined_sales.vat_10') || "IVA 10%"}</option>
+                      <option value="4">{t('combined_sales.vat_4') || "IVA 4%"}</option>
+                      <option value="0">{t('combined_sales.vat_0') || "Sin IVA (0%)"}</option>
+                    </select>
+                  </div>
+
                   {/* Código de barras */}
                   <div>
                     <label className="label" style={{ fontSize: '0.8rem', fontWeight: '700', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -746,6 +767,9 @@ export default function GoodsForSaleModal({
                               {Number(item.salePrice).toFixed(2)} {currencySymbol}
                               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: '500', marginLeft: '0.2rem' }}>
                                 / {item.unit}
+                              </span>
+                              <span style={{ fontSize: '0.72rem', color: '#64748b', display: 'block', fontWeight: '500' }}>
+                                {item.vatRate === 0 ? (t('combined_sales.vat_0') || "Sin IVA (0%)") : `IVA ${item.vatRate ?? 10}%`}
                               </span>
                             </td>
                             <td style={{ padding: '0.75rem 1rem', textAlign: 'center' }}>

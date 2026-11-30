@@ -84,6 +84,7 @@ export async function GET(req) {
         quantityProduced: totalProduced,
         quantityUnit: unit,
         unitPrice: el.unitPrice || 0,
+        vatRate: el.vatRate !== null && el.vatRate !== undefined ? el.vatRate : 10,
         availableStock,
         totalSold: Math.round(totalSold * 1000) / 1000
       };

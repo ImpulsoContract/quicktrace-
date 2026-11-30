@@ -316,6 +316,7 @@ model Recipe {
   productFamily   ProductFamily? @relation(fields: [productFamilyId], references: [id], onDelete: SetNull)
 
   price    Float?  @default(0)
+  vatRate  Float?  @default(10)
   imageUrl String? @db.Text
 
   createdAt DateTime @default(now())
@@ -370,6 +371,7 @@ model Elaboration {
   quantityUnit     String?
   netWeight        String?
   unitPrice            Float?            @default(0)
+  vatRate              Float?            @default(10)
   costPrice            Float?            @default(0)
   preparationTime      String?
   laborCostHourlyRate  Float?            @default(0)
@@ -833,6 +835,7 @@ model GoodsForSale {
   unit      String
   barcode   String?
   salePrice Float         @default(0)
+  vatRate   Float?        @default(10)
   costPrice Float?
   stock     Float         @default(0)
   isArchived Boolean       @default(false)

@@ -57,6 +57,7 @@ export async function POST(req) {
       data: {
         name,
         price: body.price !== undefined && body.price !== null && body.price !== "" ? parseFloat(String(body.price).replace(',', '.')) : 0,
+        vatRate: body.vatRate !== undefined && body.vatRate !== null && !isNaN(parseFloat(body.vatRate)) ? parseFloat(body.vatRate) : 10,
         expiryDays: expiryDays ? parseInt(expiryDays) : 0,
         expiryType: expiryType || "EXPIRATION",
         hasDryingRoom: !!body.hasDryingRoom,

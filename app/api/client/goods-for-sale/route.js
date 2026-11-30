@@ -104,11 +104,14 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    const { name, unit, salePrice, barcode } = body;
+    const { name, unit, salePrice, barcode, vatRate } = body;
 
     const trimmedName = (name || "").trim();
     const trimmedUnit = (unit || "").trim();
     const parsedPrice = parseFloat(salePrice?.toString().replace(',', '.'));
+    const parsedVatRate = vatRate !== undefined && vatRate !== null && vatRate !== "" 
+      ? parseFloat(vatRate.toString().replace(',', '.')) 
+      : 10;
 
     if (!trimmedName) {
       return NextResponse.json({ error: "El nombre de la mercancía es obligatorio." }, { status: 400 });
@@ -141,7 +144,8 @@ export async function POST(req) {
         name: trimmedName,
         unit: trimmedUnit,
         barcode: barcode ? barcode.trim() : null,
-        salePrice: Math.round(parsedPrice * 100) / 100
+        salePrice: Math.round(parsedPrice * 100) / 100,
+        vatRate: isNaN(parsedVatRate) ? 10 : parsedVatRate
       }
     });
 

@@ -852,6 +852,7 @@ export default function ClientDashboard() {
     expiryDays: 0,
     expiryType: "EXPIRATION",
     price: "",
+    vatRate: "10",
     hasDryingRoom: false,
     elaborationInstructions: "",
     conservationInstructions: "",
@@ -916,6 +917,7 @@ export default function ClientDashboard() {
     quantityUnit: "",
     netWeight: "",
     unitPrice: "",
+    vatRate: "10",
     extraInfo: "",
     ingredientes: {} // { ingredientId: { lote: "", cantidad: "" } }
   });
@@ -1332,6 +1334,7 @@ export default function ClientDashboard() {
       expiryDays: recipe.expiryDays || 0,
       expiryType: recipe.expiryType || "EXPIRATION",
       price: recipe.price !== undefined && recipe.price !== null ? recipe.price : "",
+      vatRate: recipe.vatRate !== undefined && recipe.vatRate !== null ? recipe.vatRate.toString() : "10",
       hasDryingRoom: !!recipe.hasDryingRoom,
       elaborationInstructions: recipe.elaborationInstructions || "",
       conservationInstructions: recipe.conservationInstructions || "",
@@ -2494,6 +2497,7 @@ export default function ClientDashboard() {
       quantityUnit: "",
       netWeight: "",
       unitPrice: "",
+      vatRate: recipe.vatRate !== null && recipe.vatRate !== undefined ? recipe.vatRate.toString() : "10",
       workshopTemp: "",
       preparationTime: "",
       dryingRoomIn: "",
@@ -2631,6 +2635,7 @@ export default function ClientDashboard() {
       quantityUnit: elab.quantityUnit || "",
       netWeight: elab.netWeight || "",
       unitPrice: elab.unitPrice || "",
+      vatRate: elab.vatRate !== null && elab.vatRate !== undefined ? elab.vatRate.toString() : "10",
       extraInfo: elab.extraInfo || "",
       ingredientes: initialIngredientes
     });
@@ -5191,6 +5196,7 @@ export default function ClientDashboard() {
           quantityUnit: elaboracionForm.quantityUnit,
           netWeight: elaboracionForm.netWeight,
           unitPrice: elaboracionForm.unitPrice,
+          vatRate: elaboracionForm.vatRate !== undefined && elaboracionForm.vatRate !== "" ? parseFloat(elaboracionForm.vatRate) : 10,
           extraInfo: elaboracionForm.extraInfo,
           ingredients: ingredientsData
         })
@@ -7329,6 +7335,23 @@ export default function ClientDashboard() {
                           background: highlightUnitPrice ? '#f0fdf4' : undefined
                         }}
                       />
+                    </div>
+                    <div>
+                      <label className="input-label" style={{ fontWeight: '700', color: 'var(--text-main)' }}>
+                        {t('recipes.vat_rate_label') || "Tipo de IVA"}
+                      </label>
+                      <select
+                        className="input-field"
+                        value={elaboracionForm.vatRate !== undefined && elaboracionForm.vatRate !== null ? elaboracionForm.vatRate.toString() : "10"}
+                        onChange={(e) => setElaboracionForm({...elaboracionForm, vatRate: e.target.value})}
+                        disabled={isReadOnlyElab}
+                        style={{ appearance: 'auto', fontWeight: '600' }}
+                      >
+                        <option value="21">{t('combined_sales.vat_21') || "IVA 21%"}</option>
+                        <option value="10">{t('combined_sales.vat_10') || "IVA 10%"}</option>
+                        <option value="4">{t('combined_sales.vat_4') || "IVA 4%"}</option>
+                        <option value="0">{t('combined_sales.vat_0') || "Sin IVA (0%)"}</option>
+                      </select>
                     </div>
                     <div>
                       <label style={{ display: 'block', marginBottom: '0.75rem', fontSize: '0.9rem', fontWeight: '700' }}>{t('traceability_form.made_by')}</label>
@@ -12291,6 +12314,7 @@ export default function ClientDashboard() {
                           name: "", 
                           ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "" }], 
                           price: "",
+    vatRate: "10",
                           hasBarcode: false, 
                           barcode: "",
                           expiryDays: 0,
@@ -12550,6 +12574,7 @@ export default function ClientDashboard() {
                           name: "", 
                           ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "" }], 
                           price: "",
+    vatRate: "10",
                           hasBarcode: false, 
                           barcode: "",
                           expiryDays: 0,
@@ -14068,6 +14093,7 @@ export default function ClientDashboard() {
               name: "", 
               ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "" }], 
               price: "",
+    vatRate: "10",
                           hasBarcode: false, 
               barcode: "",
               expiryDays: 0,
@@ -21744,6 +21770,28 @@ function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, 
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.5rem', lineHeight: '1.4' }}>
               {t('recipes.price_clarification_text') || "Este precio solo es para la carta de productos que puedes generar en PDF."}
             </p>
+          </div>
+
+          <div>
+            <label className="label">
+              {t('recipes.vat_rate_label') || "Tipo de IVA"}
+            </label>
+            <div style={{ maxWidth: '320px' }}>
+              <select
+                className="input-field"
+                value={formData.vatRate !== undefined && formData.vatRate !== null ? formData.vatRate.toString() : "10"}
+                onChange={(e) => setFormData({...formData, vatRate: parseFloat(e.target.value) || 0})}
+                style={{ fontSize: '1.1rem', padding: '0.85rem 1rem', appearance: 'auto', fontWeight: '700' }}
+              >
+                <option value="21">{t('combined_sales.vat_21') || "IVA 21%"}</option>
+                <option value="10">{t('combined_sales.vat_10') || "IVA 10%"}</option>
+                <option value="4">{t('combined_sales.vat_4') || "IVA 4%"}</option>
+                <option value="0">{t('combined_sales.vat_0') || "Sin IVA (0%)"}</option>
+              </select>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.5rem', lineHeight: '1.4' }}>
+              {t('recipes.vat_rate_help') || "Este tipo de IVA se precargará automáticamente al registrar una elaboración de esta receta."}
+            </p>
           </div>
 
           <div>
@@ -25790,7 +25838,7 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
     quantity: "",
     unitPrice: Number(elaboration?.unitPrice) > 0 ? Number(elaboration.unitPrice).toString() : "",
     price: "0.00",
-    vatRate: "10",
+    vatRate: elaboration?.vatRate != null ? elaboration.vatRate.toString() : "10",
     date: new Date().toISOString().slice(0, 10)
   });
 
@@ -25800,6 +25848,11 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
       quantity: elaboration.quantityProduced || "",
       unit: elaboration.quantityUnit || ""
     });
+    setSaleForm(prev => ({
+      ...prev,
+      unitPrice: Number(elaboration?.unitPrice) > 0 ? Number(elaboration.unitPrice).toString() : prev.unitPrice,
+      vatRate: elaboration?.vatRate != null ? elaboration.vatRate.toString() : prev.vatRate
+    }));
   }, [elaboration]);
 
   const fetchSales = async () => {
@@ -25941,7 +25994,7 @@ function ElaborationSaleModal({ elaboration, customers = [], profile, onClose, o
       quantity: "",
       unitPrice: Number(currentElab?.unitPrice) > 0 ? Number(currentElab.unitPrice).toString() : "",
       price: "0.00",
-      vatRate: "10",
+      vatRate: currentElab?.vatRate != null ? currentElab.vatRate.toString() : "10",
       date: new Date().toISOString().slice(0, 10)
     });
   };

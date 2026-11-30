@@ -2094,7 +2094,9 @@
     "col_header_elaboration": "Preparation",
     "col_header_conservation": "Conservation",
     "recipe_price_label": "Menu sale price",
-    "price_clarification_text": "This price is only for the product menu that you can generate in PDF."
+    "price_clarification_text": "This price is only for the product menu that you can generate in PDF.",
+    "vat_rate_label": "VAT Rate",
+    "vat_rate_help": "This VAT rate will be automatically preloaded when registering an elaboration of this recipe."
   },
   "oil_collection": {
     "title": "Frying oil collection",
