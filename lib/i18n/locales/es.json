@@ -130,7 +130,8 @@
     "sales": "Ventas",
     "product_families": "Familias de productos",
     "manage_license": "Ampliar mi licencia",
-    "summary": "Resumen"
+    "summary": "Resumen",
+    "packaging": "Envasado"
   },
   "inventory": {
     "title": "Gestión de Inventario",
@@ -2799,6 +2800,16 @@
     "badge_requires_lot": "Requiere lote",
     "badge_requires_quantity": "Requiere cantidad",
     "badge_no_extra_fields": "Solo nombre",
-    "confirm_delete_component": "¿Estás seguro de que deseas eliminar este componente?"
+    "confirm_delete_component": "¿Estás seguro de que deseas eliminar este componente?",
+    "badge_in_use_count": "En uso ({count})",
+    "cannot_delete_in_use": "No se puede eliminar este componente porque ya se ha utilizado en uno o más envasados.",
+    "edit_in_use_warning_title": "Atención: componente en uso",
+    "edit_in_use_warning_body": "Este componente ya se ha utilizado en {count} envasado(s). Los cambios que realices afectarán a los envasados anteriores que tengan este componente. Quizás sea mejor crear un nuevo componente en lugar de modificar este componente en uso.",
+    "create_new_instead_btn": "Crear un nuevo componente en su lugar",
+    "confirm_edit_in_use_component": "Este componente ya se ha utilizado en {count} envasado(s). Modificarlo afectará a los envasados anteriores que tengan este componente. Quizás sea mejor crear un nuevo componente en lugar de modificar este. ¿Deseas continuar con la modificación?"
+  },
+  "packaging_section": {
+    "title": "Envasado",
+    "description": "Gestiona los componentes disponibles para el envasado de tus elaboraciones."
   }
 }

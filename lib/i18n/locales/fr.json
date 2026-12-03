@@ -130,7 +130,8 @@
     "sales": "Ventes",
     "product_families": "Familles de produits",
     "manage_license": "Améliorer ma licence",
-    "summary": "Résumé"
+    "summary": "Résumé",
+    "packaging": "Conditionnement"
   },
   "inventory": {
     "title": "Gestion des Stocks",
@@ -2794,6 +2795,16 @@
     "badge_requires_lot": "Requiert un lot",
     "badge_requires_quantity": "Requiert une quantité",
     "badge_no_extra_fields": "Nom uniquement",
-    "confirm_delete_component": "Êtes-vous sûr de vouloir supprimer ce composant ?"
+    "confirm_delete_component": "Êtes-vous sûr de vouloir supprimer ce composant ?",
+    "badge_in_use_count": "Utilisé ({count})",
+    "cannot_delete_in_use": "Ce composant ne peut pas être supprimé car il a déjà été utilisé dans un ou plusieurs conditionnements.",
+    "edit_in_use_warning_title": "Attention : composant utilisé",
+    "edit_in_use_warning_body": "Ce composant a déjà été utilisé dans {count} conditionnement(s). Les modifications apportées affecteront les conditionnements précédents qui contiennent ce composant. Il serait peut-être préférable de créer un nouveau composant au lieu de modifier celui-ci.",
+    "create_new_instead_btn": "Créer un nouveau composant à la place",
+    "confirm_edit_in_use_component": "Ce composant a déjà été utilisé dans {count} conditionnement(s). Le modifier affectera les conditionnements précédents contenant ce composant. Il serait peut-être préférable de créer un nouveau composant à la place. Voulez-vous continuer la modification ?"
+  },
+  "packaging_section": {
+    "title": "Conditionnement",
+    "description": "Gérez les composants disponibles pour le conditionnement de vos élaborations."
   }
 }

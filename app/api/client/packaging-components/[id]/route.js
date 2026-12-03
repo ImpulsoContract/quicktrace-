@@ -14,6 +14,22 @@ async function resolveProfileId(session) {
   return profileId;
 }
 
+async function listComponentsWithUsage(profileId) {
+  const rows = await prisma.packagingComponent.findMany({
+    where: { clientProfileId: profileId },
+    include: {
+      _count: {
+        select: { usages: true }
+      }
+    },
+    orderBy: { name: "asc" }
+  });
+  return rows.map((c) => ({
+    ...c,
+    usageCount: c._count?.usages || 0
+  }));
+}
+
 async function handleUpdate(req, { params }) {
   const session = await getServerSession(authOptions);
   if (!session || !["CLIENT", "ADMIN", "WORKER"].includes(session.user.role)) {
@@ -71,12 +87,18 @@ async function handleUpdate(req, { params }) {
       }
     });
 
-    const components = await prisma.packagingComponent.findMany({
-      where: { clientProfileId: existing.clientProfileId },
-      orderBy: { name: "asc" }
-    });
+    // Propagate component name update to previous packaging records that reference this component
+    if (existing.name !== trimmedName) {
+      await prisma.elaborationPackagingComponent.updateMany({
+        where: { componentId: id },
+        data: { name: trimmedName }
+      });
+    }
 
-    return NextResponse.json({ success: true, updated, data: components });
+    const components = await listComponentsWithUsage(existing.clientProfileId);
+    const updatedWithUsage = components.find((c) => c.id === id) || updated;
+
+    return NextResponse.json({ success: true, updated: updatedWithUsage, data: components });
   } catch (error) {
     console.error("Error updating packaging component:", error);
     return NextResponse.json({ error: "Error interno del servidor", details: error.message }, { status: 500 });
@@ -118,13 +140,24 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     }
 
-    await prisma.packagingComponent.delete({ where: { id } });
-
-    const components = await prisma.packagingComponent.findMany({
-      where: { clientProfileId: existing.clientProfileId },
-      orderBy: { name: "asc" }
+    const usageCount = await prisma.elaborationPackagingComponent.count({
+      where: { componentId: id }
     });
 
+    if (usageCount > 0) {
+      return NextResponse.json(
+        {
+          error: "No se puede eliminar este componente porque ya se ha utilizado en uno o más envasados.",
+          code: "COMPONENT_IN_USE",
+          usageCount
+        },
+        { status: 400 }
+      );
+    }
+
+    await prisma.packagingComponent.delete({ where: { id } });
+
+    const components = await listComponentsWithUsage(existing.clientProfileId);
     return NextResponse.json({ success: true, data: components });
   } catch (error) {
     console.error("Error deleting packaging component:", error);

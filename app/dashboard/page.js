@@ -38,6 +38,7 @@ import ElaborationStockModal from "@/components/ElaborationStockModal";
 import ManageWarehousesModal from "@/components/ManageWarehousesModal";
 import AssignWarehouseModal from "@/components/AssignWarehouseModal";
 import ElaborationPackagingModal from "@/components/ElaborationPackagingModal";
+import PackagingComponentsManager from "@/components/PackagingComponentsManager";
 import SelectWarehousesPdfModal from "@/components/SelectWarehousesPdfModal";
 import LinkGoodsIngredientModal from "@/components/LinkGoodsIngredientModal";
 import AssignLotWarehouseModal from "@/components/AssignLotWarehouseModal";
@@ -400,6 +401,7 @@ const DASHBOARD_TABS = [
   "trabajadores",
   "despiece",
   "historial",
+  "envasado",
   "ventas",
   "limpieza",
   "temperaturas",
@@ -6511,6 +6513,15 @@ export default function ClientDashboard() {
               />
             )}
 
+            {profile?.hasElaborationPackaging && (session?.user?.role === "CLIENT" || session?.user?.role === "ADMIN" || session?.user?.permissions?.hasTraceability) && (
+              <SidebarBtn 
+                icon={<Package size={20} />} 
+                label={t('sidebar.packaging') || "Envasado"} 
+                active={activeTab === "envasado"} 
+                onClick={() => { setActiveTab("envasado"); setSelectedRecipe(null); setSelectedRecords([]); if(window.innerWidth <= 1024) setIsSidebarOpen(false); }} 
+              />
+            )}
+
             {session?.user?.role !== "WORKER" && !profile?.isSimpleVersion && (
               <SidebarBtn 
                 icon={<ShoppingCart size={20} />} 
@@ -10675,6 +10686,42 @@ export default function ClientDashboard() {
                   </div>
                 </div>
               )}
+            </div>
+          ) : activeTab === 'envasado' ? (
+            <div style={{ animation: 'fadeIn 0.5s ease' }}>
+              <header style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                <div>
+                  <h2 style={{ fontSize: '2.25rem', fontWeight: '900', color: 'var(--text-main)', margin: 0, letterSpacing: '-0.03em' }}>
+                    {t('packaging_section.title') || "Envasado"}
+                  </h2>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', margin: 0 }}>
+                    {t('packaging_section.description') || "Gestiona los componentes disponibles para el envasado de tus elaboraciones."}
+                  </p>
+                </div>
+              </header>
+
+              <div style={{ background: 'white', borderRadius: '1.25rem', padding: '1.75rem', border: '1px solid var(--border)', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid #f1f5f9' }}>
+                  <div style={{ padding: '0.55rem', borderRadius: '0.75rem', background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Layers size={22} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-main)' }}>
+                      {t('elaboration_packaging.manage_components_title') || "Gestionar componentes de envasado"}
+                    </h3>
+                    <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                      {t('elaboration_packaging.manage_components_desc') || "Crea, modifica o elimina los componentes disponibles para utilizar en tus envasados."}
+                    </p>
+                  </div>
+                </div>
+                <PackagingComponentsManager
+                  onComponentsUpdated={(_, meta) => {
+                    if (meta?.edited) {
+                      fetchElaborations();
+                    }
+                  }}
+                />
+              </div>
             </div>
           ) : activeTab === 'resumen' ? (
             <SummaryView />

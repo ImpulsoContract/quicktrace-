@@ -119,7 +119,7 @@ export default function ElaborationPackagingModal({
   }, [elaboration?.id]);
 
   // Keep selectedComponents synced if the user edits/deletes a component in ManagePackagingComponentsModal
-  const handleGlobalComponentsUpdated = (newList) => {
+  const handleGlobalComponentsUpdated = (newList, meta = {}) => {
     setAvailableComponents(newList);
     const compMap = new Map(newList.map((c) => [c.id, c]));
     setSelectedComponents((prev) =>
@@ -145,6 +145,10 @@ export default function ElaborationPackagingModal({
     );
     if (componentToAddId && !compMap.has(parseInt(componentToAddId, 10))) {
       setComponentToAddId("");
+    }
+    if (meta?.edited) {
+      fetchPackagings();
+      if (onUpdated) onUpdated();
     }
   };
 

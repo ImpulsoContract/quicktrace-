@@ -130,7 +130,8 @@
     "sales": "Vendite",
     "product_families": "Famiglie di prodotti",
     "manage_license": "Amplia la mia licenza",
-    "summary": "Riepilogo"
+    "summary": "Riepilogo",
+    "packaging": "Confezionamento"
   },
   "inventory": {
     "title": "Gestione dell'Inventario",
@@ -2794,6 +2795,16 @@
     "badge_requires_lot": "Richiede lotto",
     "badge_requires_quantity": "Richiede quantità",
     "badge_no_extra_fields": "Solo nome",
-    "confirm_delete_component": "Sei sicuro di voler eliminare questo componente?"
+    "confirm_delete_component": "Sei sicuro di voler eliminare questo componente?",
+    "badge_in_use_count": "In uso ({count})",
+    "cannot_delete_in_use": "Non è possibile eliminare questo componente perché è già stato utilizzato in uno o più confezionamenti.",
+    "edit_in_use_warning_title": "Attenzione: componente in uso",
+    "edit_in_use_warning_body": "Questo componente è già stato utilizzato in {count} confezionamento/i. Le modifiche effettuate avranno effetto sui confezionamenti precedenti che contengono questo componente. Potrebbe essere meglio creare un nuovo componente invece di modificare questo componente in uso.",
+    "create_new_instead_btn": "Crea invece un nuovo componente",
+    "confirm_edit_in_use_component": "Questo componente è già stato utilizzato in {count} confezionamento/i. Modificarlo influirà sui confezionamenti precedenti che lo contengono. Potrebbe essere meglio creare un nuovo componente invece di modificare questo. Vuoi continuare con la modifica?"
+  },
+  "packaging_section": {
+    "title": "Confezionamento",
+    "description": "Gestisci i componenti disponibili per il confezionamento delle tue elaborazioni."
   }
 }

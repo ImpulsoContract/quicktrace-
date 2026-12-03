@@ -14,6 +14,22 @@ async function resolveProfileId(session) {
   return profileId;
 }
 
+async function listComponentsWithUsage(profileId) {
+  const rows = await prisma.packagingComponent.findMany({
+    where: { clientProfileId: profileId },
+    include: {
+      _count: {
+        select: { usages: true }
+      }
+    },
+    orderBy: { name: "asc" }
+  });
+  return rows.map((c) => ({
+    ...c,
+    usageCount: c._count?.usages || 0
+  }));
+}
+
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session || !["CLIENT", "ADMIN", "WORKER"].includes(session.user.role)) {
@@ -30,11 +46,7 @@ export async function GET() {
       return NextResponse.json({ error: "Perfil de cliente no encontrado" }, { status: 404 });
     }
 
-    const components = await prisma.packagingComponent.findMany({
-      where: { clientProfileId: profileId },
-      orderBy: { name: "asc" }
-    });
-
+    const components = await listComponentsWithUsage(profileId);
     return NextResponse.json({ success: true, data: components });
   } catch (error) {
     console.error("Error GET /api/client/packaging-components:", error);
@@ -87,12 +99,12 @@ export async function POST(req) {
       }
     });
 
-    const components = await prisma.packagingComponent.findMany({
-      where: { clientProfileId: profileId },
-      orderBy: { name: "asc" }
+    const components = await listComponentsWithUsage(profileId);
+    return NextResponse.json({
+      success: true,
+      created: { ...created, usageCount: 0 },
+      data: components
     });
-
-    return NextResponse.json({ success: true, created, data: components });
   } catch (error) {
     console.error("Error POST /api/client/packaging-components:", error);
     return NextResponse.json({ error: "Error interno del servidor", details: error.message }, { status: 500 });

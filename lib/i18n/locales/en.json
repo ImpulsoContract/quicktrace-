@@ -130,7 +130,8 @@
     "sales": "Sales",
     "product_families": "Product Families",
     "manage_license": "Upgrade my license",
-    "summary": "Summary"
+    "summary": "Summary",
+    "packaging": "Packaging"
   },
   "inventory": {
     "title": "Inventory Management",
@@ -2799,6 +2800,16 @@
     "badge_requires_lot": "Requires lot",
     "badge_requires_quantity": "Requires quantity",
     "badge_no_extra_fields": "Name only",
-    "confirm_delete_component": "Are you sure you want to delete this component?"
+    "confirm_delete_component": "Are you sure you want to delete this component?",
+    "badge_in_use_count": "In use ({count})",
+    "cannot_delete_in_use": "This component cannot be deleted because it has already been used in one or more packagings.",
+    "edit_in_use_warning_title": "Warning: component in use",
+    "edit_in_use_warning_body": "This component has already been used in {count} packaging(s). Any changes you make will affect previous packagings that include this component. It may be better to create a new component instead of modifying this one in use.",
+    "create_new_instead_btn": "Create a new component instead",
+    "confirm_edit_in_use_component": "This component has already been used in {count} packaging(s). Modifying it will affect previous packagings that include this component. It may be better to create a new component instead of modifying this one. Do you want to continue with the change?"
+  },
+  "packaging_section": {
+    "title": "Packaging",
+    "description": "Manage the available components for packaging your elaborations."
   }
 }

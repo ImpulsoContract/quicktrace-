@@ -130,7 +130,8 @@
     "sales": "Vendas",
     "product_families": "Famílias de produtos",
     "manage_license": "Ampliar a minha licença",
-    "summary": "Resumo"
+    "summary": "Resumo",
+    "packaging": "Embalamento"
   },
   "inventory": {
     "title": "Controle de Estoque",
@@ -2793,6 +2794,16 @@
     "badge_requires_lot": "Requer lote",
     "badge_requires_quantity": "Requer quantidade",
     "badge_no_extra_fields": "Apenas nome",
-    "confirm_delete_component": "Tem a certeza de que pretende eliminar este componente?"
+    "confirm_delete_component": "Tem a certeza de que pretende eliminar este componente?",
+    "badge_in_use_count": "Em uso ({count})",
+    "cannot_delete_in_use": "Não é possível eliminar este componente porque já foi utilizado num ou mais embalamentos.",
+    "edit_in_use_warning_title": "Atenção: componente em uso",
+    "edit_in_use_warning_body": "Este componente já foi utilizado em {count} embalamento(s). As alterações que fizer irão afetar os embalamentos anteriores que contenham este componente. Talvez seja melhor criar um novo componente em vez de modificar este componente em uso.",
+    "create_new_instead_btn": "Criar um novo componente em vez disso",
+    "confirm_edit_in_use_component": "Este componente já foi utilizado em {count} embalamento(s). Modificá-lo irá afetar os embalamentos anteriores que contêm este componente. Talvez seja melhor criar um novo componente em vez de modificar este. Pretende continuar com a modificação?"
+  },
+  "packaging_section": {
+    "title": "Embalamento",
+    "description": "Gira os componentes disponíveis para o embalamento das suas elaborações."
   }
 }
