@@ -787,7 +787,9 @@
     "product_labels_title": "Product labels",
     "product_labels_desc": "Complete package labels with ingredients, allergens, nutritional table, and barcode.",
     "vitrina_labels_title": "Showcase labels",
-    "vitrina_labels_desc": "Custom display and showcase labels with logo, highlighted price, allergen icons, and free text."
+    "vitrina_labels_desc": "Custom display and showcase labels with logo, highlighted price, allergen icons, and free text.",
+    "show_ingredients_label": "Show \"INGREDIENTS\" label",
+    "show_ingredients_label_desc": "Displays the \"INGREDIENTS\" heading before the ingredients list."
   },
   "workers": {
     "title": "Worker Management",

@@ -787,7 +787,9 @@
     "product_labels_title": "Etiquetas de producto",
     "product_labels_desc": "Etiquetas completas para envases con ingredientes, alérgenos, tabla nutricional y código de barras.",
     "vitrina_labels_title": "Etiquetas de vitrina",
-    "vitrina_labels_desc": "Etiquetas personalizadas para expositores y vitrinas con logo, precio destacado, iconos de alérgenos y texto libre."
+    "vitrina_labels_desc": "Etiquetas personalizadas para expositores y vitrinas con logo, precio destacado, iconos de alérgenos y texto libre.",
+    "show_ingredients_label": "Mostrar etiqueta \"INGREDIENTES\"",
+    "show_ingredients_label_desc": "Muestra el título \"INGREDIENTES\" antes del listado de ingredientes."
   },
   "workers": {
     "title": "Gestión de Trabajadores",

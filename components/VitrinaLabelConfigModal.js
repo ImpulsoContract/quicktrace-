@@ -19,6 +19,7 @@ export const DEFAULT_VITRINA_LABEL_CONFIG = {
   ingredientOptions: {
     showLote: false,
     showAmount: false,
+    showLabel: true,
     format: "list"
   },
   elements: ["recipeName", "unitPrice", "ingredientsList", "allergens"],
@@ -518,6 +519,19 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
                 <div>
                   <span style={{ fontWeight: "700", fontSize: "0.88rem", display: "block" }}>{t("modals.show_real_amount") || "Mostrar cantidad real"}</span>
                   <span style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>{t("modals.show_real_amount_desc") || "Incluye las cantidades exactas utilizadas"}</span>
+                </div>
+              </label>
+
+              <label style={{ display: "flex", alignItems: "center", gap: "0.75rem", cursor: "pointer" }}>
+                <input 
+                  type="checkbox" 
+                  checked={localConfig.ingredientOptions?.showLabel !== false} 
+                  onChange={(e) => updateIngredientField("showLabel", e.target.checked)}
+                  style={{ width: "1.2rem", height: "1.2rem", accentColor: "var(--corp-green)" }}
+                />
+                <div>
+                  <span style={{ fontWeight: "700", fontSize: "0.88rem", display: "block" }}>{t("modals.show_ingredients_label") || 'Mostrar etiqueta "INGREDIENTES"'}</span>
+                  <span style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>{t("modals.show_ingredients_label_desc") || 'Muestra el título "INGREDIENTES" antes del listado de ingredientes.'}</span>
                 </div>
               </label>
 

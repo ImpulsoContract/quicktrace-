@@ -783,7 +783,9 @@
     "product_labels_title": "Etichette di prodotto",
     "product_labels_desc": "Etichette complete per confezioni con ingredienti, allergeni, tabella nutrizionale e codice a barre.",
     "vitrina_labels_title": "Etichette per vetrina",
-    "vitrina_labels_desc": "Etichette personalizzate per espositori e vetrine con logo, prezzo in evidenza, icone allergeni e testo libero."
+    "vitrina_labels_desc": "Etichette personalizzate per espositori e vetrine con logo, prezzo in evidenza, icone allergeni e testo libero.",
+    "show_ingredients_label": "Mostra l’etichetta \"INGREDIENTI\"",
+    "show_ingredients_label_desc": "Mostra il titolo \"INGREDIENTI\" prima dell’elenco degli ingredienti."
   },
   "workers": {
     "title": "Gestione dei Lavoratori",

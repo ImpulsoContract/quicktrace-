@@ -353,6 +353,7 @@ const DEFAULT_LABEL_CONFIG = {
   ingredientOptions: {
     showLote: false,
     showAmount: false,
+    showLabel: true,
     format: 'list'
   },
   fontSize: 14,
@@ -3868,9 +3869,11 @@ export default function ClientDashboard() {
           break;
         case 'ingredientsList':
           if (targetRecipe?.useCustomLabelIngredients && targetRecipe?.customLabelIngredients && targetRecipe.customLabelIngredients.trim()) {
-            doc.setFont("helvetica", "bold");
-            doc.text(t('modals.ingredients'), startX, currentY);
-            currentY += lineHeightMM;
+            if (config.ingredientOptions?.showLabel !== false) {
+              doc.setFont("helvetica", "bold");
+              doc.text(t('modals.ingredients'), startX, currentY);
+              currentY += lineHeightMM;
+            }
             doc.setFont("helvetica", "normal");
 
             const customText = targetRecipe.customLabelIngredients.trim();
@@ -3878,9 +3881,11 @@ export default function ClientDashboard() {
             doc.text(splitText, startX, currentY, { maxWidth: columnWidth, align: 'left' });
             currentY += (splitText.length * lineHeightMM);
           } else if (elaboration.ingredients && elaboration.ingredients.length > 0) {
-            doc.setFont("helvetica", "bold");
-            doc.text(t('modals.ingredients'), startX, currentY);
-            currentY += lineHeightMM;
+            if (config.ingredientOptions?.showLabel !== false) {
+              doc.setFont("helvetica", "bold");
+              doc.text(t('modals.ingredients'), startX, currentY);
+              currentY += lineHeightMM;
+            }
             doc.setFont("helvetica", "normal");
             
             const isParagraph = config.ingredientOptions?.format === 'paragraph';
@@ -23932,6 +23937,19 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
                 <div>
                   <span style={{ fontWeight: '700', fontSize: '0.9rem', display: 'block' }}>{t('modals.show_real_amount')}</span>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('modals.show_real_amount_desc')}</span>
+                </div>
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }}>
+                <input 
+                  type="checkbox" 
+                  checked={localConfig.ingredientOptions?.showLabel !== false} 
+                  onChange={(e) => updateField('ingredientOptions', 'showLabel', e.target.checked)}
+                  style={{ width: '1.2rem', height: '1.2rem', accentColor: 'var(--corp-green)' }}
+                />
+                <div>
+                  <span style={{ fontWeight: '700', fontSize: '0.9rem', display: 'block' }}>{t('modals.show_ingredients_label') || 'Mostrar etiqueta "INGREDIENTES"'}</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('modals.show_ingredients_label_desc') || 'Muestra el título "INGREDIENTES" antes del listado de ingredientes.'}</span>
                 </div>
               </label>
 
