@@ -56,7 +56,15 @@ export async function GET(req, { params }) {
       where: { id: elaborationId },
       include: {
         recipe: { select: { id: true, name: true, clientProfileId: true } },
-        packagings: { orderBy: { createdAt: "desc" } }
+        packagings: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            components: {
+              include: { component: true },
+              orderBy: { id: "asc" }
+            }
+          }
+        }
       }
     });
 
@@ -130,6 +138,38 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: "Las unidades envasadas deben ser un número entero mayor que 0." }, { status: 400 });
     }
 
+    // Validate components against existing global PackagingComponents for this client
+    const rawComponents = Array.isArray(body.components) ? body.components : [];
+    let componentsToCreate = [];
+
+    if (rawComponents.length > 0) {
+      const compIds = [...new Set(rawComponents.map(c => parseInt(c.componentId, 10)).filter(id => !isNaN(id)))];
+      const existingComponents = await prisma.packagingComponent.findMany({
+        where: {
+          clientProfileId: elaboration.recipe.clientProfileId,
+          id: { in: compIds }
+        }
+      });
+      const compMap = new Map(existingComponents.map(c => [c.id, c]));
+
+      for (const item of rawComponents) {
+        const compId = parseInt(item.componentId, 10);
+        const masterComp = !isNaN(compId) ? compMap.get(compId) : null;
+        if (!masterComp) {
+          return NextResponse.json(
+            { error: "Uno de los componentes seleccionados no existe. Debes crearlo antes de poder usarlo." },
+            { status: 400 }
+          );
+        }
+        componentsToCreate.push({
+          componentId: masterComp.id,
+          name: masterComp.name,
+          lot: masterComp.requiresLot ? (item.lot?.toString().trim() || null) : null,
+          quantity: masterComp.requiresQuantity ? (item.quantity?.toString().trim() || null) : null
+        });
+      }
+    }
+
     const totalQuantity = roundQty(weightPerUnit * units);
 
     const created = await prisma.elaborationPackaging.create({
@@ -138,13 +178,32 @@ export async function POST(req, { params }) {
         weightPerUnit: roundQty(weightPerUnit),
         units,
         totalQuantity,
-        date: body.date ? new Date(body.date) : new Date()
+        date: body.date ? new Date(body.date) : new Date(),
+        ...(componentsToCreate.length > 0
+          ? {
+              components: {
+                create: componentsToCreate
+              }
+            }
+          : {})
+      },
+      include: {
+        components: {
+          include: { component: true },
+          orderBy: { id: "asc" }
+        }
       }
     });
 
     const packagings = await prisma.elaborationPackaging.findMany({
       where: { elaborationId },
-      orderBy: { createdAt: "desc" }
+      orderBy: { createdAt: "desc" },
+      include: {
+        components: {
+          include: { component: true },
+          orderBy: { id: "asc" }
+        }
+      }
     });
 
     const summary = computeSummary(elaboration, packagings);

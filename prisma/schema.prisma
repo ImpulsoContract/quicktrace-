@@ -170,6 +170,7 @@ model ClientProfile {
   nextDeliveryNoteNumber      Int               @default(1)
 
   taskAlerts                  TaskAlert[]
+  packagingComponents         PackagingComponent[]
 }
 
 model Customer {
@@ -395,10 +396,47 @@ model ElaborationPackaging {
   totalQuantity Float
   date          DateTime    @default(now())
 
+  components    ElaborationPackagingComponent[]
+
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
   @@index([elaborationId])
+}
+
+model PackagingComponent {
+  id               Int           @id @default(autoincrement())
+  clientProfileId  Int
+  clientProfile    ClientProfile @relation(fields: [clientProfileId], references: [id], onDelete: Cascade)
+
+  name             String
+  requiresLot      Boolean       @default(false)
+  requiresQuantity Boolean       @default(false)
+
+  usages           ElaborationPackagingComponent[]
+
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([clientProfileId])
+}
+
+model ElaborationPackagingComponent {
+  id          Int                  @id @default(autoincrement())
+  packagingId Int
+  packaging   ElaborationPackaging @relation(fields: [packagingId], references: [id], onDelete: Cascade)
+
+  componentId Int?
+  component   PackagingComponent?  @relation(fields: [componentId], references: [id], onDelete: SetNull)
+
+  name        String
+  lot         String?
+  quantity    String?
+
+  createdAt   DateTime             @default(now())
+
+  @@index([packagingId])
+  @@index([componentId])
 }
 
 model ElaborationSale {

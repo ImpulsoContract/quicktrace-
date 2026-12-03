@@ -113,7 +113,13 @@ export async function GET(req) {
             orderBy: { createdAt: 'desc' }
           },
           packagings: {
-            orderBy: { createdAt: 'desc' }
+            orderBy: { createdAt: 'desc' },
+            include: {
+              components: {
+                include: { component: true },
+                orderBy: { id: 'asc' }
+              }
+            }
           },
           warehouse: true
         },
@@ -168,7 +174,13 @@ export async function GET(req) {
             orderBy: { createdAt: 'desc' }
           },
           packagings: {
-            orderBy: { createdAt: 'desc' }
+            orderBy: { createdAt: 'desc' },
+            include: {
+              components: {
+                include: { component: true },
+                orderBy: { id: 'asc' }
+              }
+            }
           },
           warehouse: true
         },
