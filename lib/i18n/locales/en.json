@@ -2759,7 +2759,9 @@
     "dimensions_margins_title": "Label dimensions and margins",
     "dimensions_margins_desc": "Specify the size in millimeters and the top and side margins in pixels for your display label.",
     "margin_top_label": "Top margin (px)",
-    "margin_horizontal_label": "Side margin (px)"
+    "margin_horizontal_label": "Side margin (px)",
+    "element_spacing_label": "Spacing between elements (px)",
+    "element_spacing_desc": "Vertical spacing in pixels between one element and the next (use 0 px to place them as close as possible)."
   },
   "elaboration_packaging": {
     "btn_package": "Package",

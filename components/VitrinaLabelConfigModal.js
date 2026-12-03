@@ -16,6 +16,7 @@ export const DEFAULT_VITRINA_LABEL_CONFIG = {
   },
   marginTop: 6,
   marginHorizontal: 6,
+  elementSpacing: 6,
   ingredientOptions: {
     showLote: false,
     showAmount: false,
@@ -67,6 +68,11 @@ export const mergeVitrinaLabelConfig = (rawConfig, profile = null) => {
       if (config.marginHorizontal === "" || config.marginHorizontal === null || config.marginHorizontal === undefined) return DEFAULT_VITRINA_LABEL_CONFIG.marginHorizontal;
       const n = parseInt(config.marginHorizontal, 10);
       return isNaN(n) || n < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginHorizontal : n;
+    })(),
+    elementSpacing: (() => {
+      if (config.elementSpacing === "" || config.elementSpacing === null || config.elementSpacing === undefined) return DEFAULT_VITRINA_LABEL_CONFIG.elementSpacing;
+      const n = parseInt(config.elementSpacing, 10);
+      return isNaN(n) || n < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.elementSpacing : n;
     })(),
     ingredientOptions: {
       ...DEFAULT_VITRINA_LABEL_CONFIG.ingredientOptions,
@@ -138,6 +144,7 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
     e.preventDefault();
     const parsedMarginTop = parseInt(localConfig.marginTop, 10);
     const parsedMarginHorizontal = parseInt(localConfig.marginHorizontal, 10);
+    const parsedElementSpacing = parseInt(localConfig.elementSpacing, 10);
     onSave({
       ...localConfig,
       dimensions: {
@@ -145,7 +152,8 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
         height: parseInt(localConfig.dimensions?.height, 10) || 70
       },
       marginTop: isNaN(parsedMarginTop) || parsedMarginTop < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginTop : parsedMarginTop,
-      marginHorizontal: isNaN(parsedMarginHorizontal) || parsedMarginHorizontal < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginHorizontal : parsedMarginHorizontal
+      marginHorizontal: isNaN(parsedMarginHorizontal) || parsedMarginHorizontal < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginHorizontal : parsedMarginHorizontal,
+      elementSpacing: isNaN(parsedElementSpacing) || parsedElementSpacing < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.elementSpacing : parsedElementSpacing
     });
     onClose();
   };
@@ -482,6 +490,32 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
                     }
                   }}
                 />
+              </div>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label className="input-label" style={{ fontWeight: "700" }}>{t("vitrina_labels.element_spacing_label") || "Espacio entre elementos (px)"}</label>
+                <input 
+                  type="number" 
+                  min="0"
+                  max="100"
+                  step="1"
+                  className="input-field" 
+                  value={localConfig.elementSpacing ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "") {
+                      setLocalConfig({ ...localConfig, elementSpacing: "" });
+                    } else {
+                      const parsed = parseInt(val, 10);
+                      if (!isNaN(parsed) && parsed >= 0) {
+                        setLocalConfig({ ...localConfig, elementSpacing: parsed });
+                      }
+                    }
+                  }}
+                  style={{ maxWidth: "240px" }}
+                />
+                <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                  {t("vitrina_labels.element_spacing_desc") || "Separación vertical en píxeles entre un elemento y el siguiente (usa 0 px para juntarlos al máximo)."}
+                </p>
               </div>
             </div>
           </section>

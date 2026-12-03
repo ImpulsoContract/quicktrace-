@@ -2754,7 +2754,9 @@
     "dimensions_margins_title": "Dimensions et marges de l’étiquette",
     "dimensions_margins_desc": "Indiquez la taille en millimètres ainsi que les marges supérieure et latérales en pixels de votre étiquette de vitrine.",
     "margin_top_label": "Marge supérieure (px)",
-    "margin_horizontal_label": "Marge latérale (px)"
+    "margin_horizontal_label": "Marge latérale (px)",
+    "element_spacing_label": "Espace entre les éléments (px)",
+    "element_spacing_desc": "Espacement vertical en pixels entre un élément et le suivant (utilisez 0 px pour les rapprocher au maximum)."
   },
   "elaboration_packaging": {
     "btn_package": "Conditionner",

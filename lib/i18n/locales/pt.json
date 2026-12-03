@@ -2753,7 +2753,9 @@
     "dimensions_margins_title": "Dimensões e margens da etiqueta",
     "dimensions_margins_desc": "Indique o tamanho em milímetros e as margens superior e laterais em píxeis da sua etiqueta de vitrina.",
     "margin_top_label": "Margem superior (px)",
-    "margin_horizontal_label": "Margem lateral (px)"
+    "margin_horizontal_label": "Margem lateral (px)",
+    "element_spacing_label": "Espaço entre elementos (px)",
+    "element_spacing_desc": "Espaçamento vertical em píxeis entre um elemento e o seguinte (use 0 px para os aproximar ao máximo)."
   },
   "elaboration_packaging": {
     "btn_package": "Embalar",
