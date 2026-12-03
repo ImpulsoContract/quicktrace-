@@ -22,7 +22,7 @@ export const DEFAULT_VITRINA_LABEL_CONFIG = {
   elements: ["recipeName", "unitPrice", "ingredientsList", "allergens"],
   recipeNameFontSize: 18,
   priceFontSize: 24,
-  generalFontSize: 11,
+  generalFontSize: 10,
   showAllergenIcons: true
 };
 
@@ -62,9 +62,21 @@ export const mergeVitrinaLabelConfig = (rawConfig, profile = null) => {
     elements: Array.isArray(config.elements) && config.elements.length > 0
       ? config.elements
       : [...DEFAULT_VITRINA_LABEL_CONFIG.elements],
-    recipeNameFontSize: parseInt(config.recipeNameFontSize, 10) || 18,
-    priceFontSize: parseInt(config.priceFontSize, 10) || 24,
-    generalFontSize: parseInt(config.generalFontSize, 10) || 11,
+    recipeNameFontSize: (() => {
+      const parsed = parseInt(config.recipeNameFontSize, 10);
+      if (isNaN(parsed) || parsed < 4) return 18;
+      return Math.max(4, Math.min(32, Math.round(parsed / 2) * 2));
+    })(),
+    priceFontSize: (() => {
+      const parsed = parseInt(config.priceFontSize, 10);
+      if (isNaN(parsed) || parsed < 4) return 24;
+      return Math.max(4, Math.min(40, Math.round(parsed / 2) * 2));
+    })(),
+    generalFontSize: (() => {
+      const parsed = parseInt(config.generalFontSize, 10);
+      if (isNaN(parsed) || parsed < 4) return 10;
+      return Math.max(4, Math.min(20, Math.round(parsed / 2) * 2));
+    })(),
     showAllergenIcons: config.showAllergenIcons !== undefined ? Boolean(config.showAllergenIcons) : true
   };
 };
@@ -630,7 +642,7 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
                   onChange={(e) => setLocalConfig({ ...localConfig, recipeNameFontSize: parseInt(e.target.value, 10) || 18 })}
                   style={{ padding: "0.65rem", fontSize: "0.88rem" }}
                 >
-                  {[12, 14, 16, 18, 20, 22, 24, 28, 32].map((sz) => (
+                  {[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32].map((sz) => (
                     <option key={sz} value={sz}>{sz}px {sz === 18 ? "(Por defecto)" : ""}</option>
                   ))}
                 </select>
@@ -647,7 +659,7 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
                   onChange={(e) => setLocalConfig({ ...localConfig, priceFontSize: parseInt(e.target.value, 10) || 24 })}
                   style={{ padding: "0.65rem", fontSize: "0.88rem" }}
                 >
-                  {[14, 16, 18, 20, 22, 24, 28, 32, 36, 40].map((sz) => (
+                  {[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40].map((sz) => (
                     <option key={sz} value={sz}>{sz}px {sz === 24 ? "(Destacado - Por defecto)" : ""}</option>
                   ))}
                 </select>
@@ -685,12 +697,12 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
             </p>
             <select 
               className="input-field" 
-              value={localConfig.generalFontSize || 11} 
-              onChange={(e) => setLocalConfig({ ...localConfig, generalFontSize: parseInt(e.target.value, 10) || 11 })}
+              value={localConfig.generalFontSize || 10} 
+              onChange={(e) => setLocalConfig({ ...localConfig, generalFontSize: parseInt(e.target.value, 10) || 10 })}
               style={{ padding: "0.65rem", maxWidth: "240px", fontSize: "0.88rem" }}
             >
-              {[6, 7, 8, 9, 10, 11, 12, 14, 16].map((sz) => (
-                <option key={sz} value={sz}>{sz}px {sz === 11 ? "(Por defecto)" : ""}</option>
+              {[4, 6, 8, 10, 12, 14, 16, 18, 20].map((sz) => (
+                <option key={sz} value={sz}>{sz}px {sz === 10 ? "(Por defecto)" : ""}</option>
               ))}
             </select>
           </section>
