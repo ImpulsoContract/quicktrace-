@@ -2748,7 +2748,11 @@
     "health_registry_title": "Registro sanitario",
     "health_registry_desc": "Inserisci il numero di registro sanitario della tua azienda per includerlo nell'etichetta di vetrina.",
     "health_registry_placeholder": "es: IT 12 3456 o registro sanitario...",
-    "element_expiration_date": "Data di scadenza"
+    "element_expiration_date": "Data di scadenza",
+    "dimensions_margins_title": "Dimensioni e margini dell’etichetta",
+    "dimensions_margins_desc": "Indica le dimensioni in millimetri e i margini superiore e laterali in pixel della tua etichetta da vetrina.",
+    "margin_top_label": "Margine superiore (px)",
+    "margin_horizontal_label": "Margine laterale (px)"
   },
   "elaboration_packaging": {
     "btn_package": "Confeziona",

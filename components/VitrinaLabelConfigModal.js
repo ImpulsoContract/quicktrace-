@@ -14,6 +14,8 @@ export const DEFAULT_VITRINA_LABEL_CONFIG = {
     width: 100,
     height: 70
   },
+  marginTop: 6,
+  marginHorizontal: 6,
   ingredientOptions: {
     showLote: false,
     showAmount: false,
@@ -55,6 +57,16 @@ export const mergeVitrinaLabelConfig = (rawConfig, profile = null) => {
       width: parseInt(config.dimensions?.width, 10) || 100,
       height: parseInt(config.dimensions?.height, 10) || 70
     },
+    marginTop: (() => {
+      if (config.marginTop === "" || config.marginTop === null || config.marginTop === undefined) return DEFAULT_VITRINA_LABEL_CONFIG.marginTop;
+      const n = parseInt(config.marginTop, 10);
+      return isNaN(n) || n < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginTop : n;
+    })(),
+    marginHorizontal: (() => {
+      if (config.marginHorizontal === "" || config.marginHorizontal === null || config.marginHorizontal === undefined) return DEFAULT_VITRINA_LABEL_CONFIG.marginHorizontal;
+      const n = parseInt(config.marginHorizontal, 10);
+      return isNaN(n) || n < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginHorizontal : n;
+    })(),
     ingredientOptions: {
       ...DEFAULT_VITRINA_LABEL_CONFIG.ingredientOptions,
       ...(config.ingredientOptions || {})
@@ -123,12 +135,16 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const parsedMarginTop = parseInt(localConfig.marginTop, 10);
+    const parsedMarginHorizontal = parseInt(localConfig.marginHorizontal, 10);
     onSave({
       ...localConfig,
       dimensions: {
         width: parseInt(localConfig.dimensions?.width, 10) || 100,
         height: parseInt(localConfig.dimensions?.height, 10) || 70
-      }
+      },
+      marginTop: isNaN(parsedMarginTop) || parsedMarginTop < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginTop : parsedMarginTop,
+      marginHorizontal: isNaN(parsedMarginHorizontal) || parsedMarginHorizontal < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginHorizontal : parsedMarginHorizontal
     });
     onClose();
   };
@@ -385,13 +401,13 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
             />
           </section>
 
-          {/* 4. Dimensions */}
+          {/* 4. Dimensions & Margins */}
           <section style={{ background: "#f8fafc", padding: "1.25rem 1.5rem", borderRadius: "1rem", border: "1px solid var(--border)" }}>
             <h3 style={{ fontSize: "0.98rem", fontWeight: "800", marginBottom: "0.35rem", color: "var(--corp-green)" }}>
-              4. {t("modals.labels_dimensions") || "Dimensiones de la etiqueta"}
+              4. {t("vitrina_labels.dimensions_margins_title") || t("modals.labels_dimensions") || "Dimensiones y márgenes de la etiqueta"}
             </h3>
             <p style={{ color: "var(--text-muted)", fontSize: "0.82rem", marginBottom: "0.75rem" }}>
-              {t("vitrina_labels.dimensions_desc") || "Indica el tamaño en milímetros de tu etiqueta de vitrina o expositor."}
+              {t("vitrina_labels.dimensions_margins_desc") || t("vitrina_labels.dimensions_desc") || "Indica el tamaño en milímetros y los márgenes superior y laterales en píxeles de tu etiqueta de vitrina."}
             </p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
               <div>
@@ -420,6 +436,50 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
                     ...localConfig, 
                     dimensions: { ...(localConfig.dimensions || {}), height: e.target.value === "" ? "" : (parseInt(e.target.value, 10) || "") }
                   })}
+                />
+              </div>
+              <div>
+                <label className="input-label" style={{ fontWeight: "700" }}>{t("vitrina_labels.margin_top_label") || "Margen superior (px)"}</label>
+                <input 
+                  type="number" 
+                  min="0"
+                  max="150"
+                  step="1"
+                  className="input-field" 
+                  value={localConfig.marginTop ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "") {
+                      setLocalConfig({ ...localConfig, marginTop: "" });
+                    } else {
+                      const parsed = parseInt(val, 10);
+                      if (!isNaN(parsed) && parsed >= 0) {
+                        setLocalConfig({ ...localConfig, marginTop: parsed });
+                      }
+                    }
+                  }}
+                />
+              </div>
+              <div>
+                <label className="input-label" style={{ fontWeight: "700" }}>{t("vitrina_labels.margin_horizontal_label") || "Margen lateral (px)"}</label>
+                <input 
+                  type="number" 
+                  min="0"
+                  max="150"
+                  step="1"
+                  className="input-field" 
+                  value={localConfig.marginHorizontal ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "") {
+                      setLocalConfig({ ...localConfig, marginHorizontal: "" });
+                    } else {
+                      const parsed = parseInt(val, 10);
+                      if (!isNaN(parsed) && parsed >= 0) {
+                        setLocalConfig({ ...localConfig, marginHorizontal: parsed });
+                      }
+                    }
+                  }}
                 />
               </div>
             </div>

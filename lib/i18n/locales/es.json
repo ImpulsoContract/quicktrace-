@@ -2753,7 +2753,11 @@
     "health_registry_title": "Registro sanitario",
     "health_registry_desc": "Indica el número de registro sanitario de tu empresa (o RGSEAA) para poder incluirlo en la etiqueta de vitrina.",
     "health_registry_placeholder": "ej: ES 10.01234/B o RGSEAA...",
-    "element_expiration_date": "Fecha de caducidad"
+    "element_expiration_date": "Fecha de caducidad",
+    "dimensions_margins_title": "Dimensiones y márgenes de la etiqueta",
+    "dimensions_margins_desc": "Indica el tamaño en milímetros y los márgenes superior y laterales en píxeles de tu etiqueta de vitrina.",
+    "margin_top_label": "Margen superior (px)",
+    "margin_horizontal_label": "Margen lateral (px)"
   },
   "elaboration_packaging": {
     "btn_package": "Envasar",

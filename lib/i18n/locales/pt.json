@@ -2747,7 +2747,11 @@
     "health_registry_title": "Registo sanitário",
     "health_registry_desc": "Indique o número de registo sanitário da sua empresa para incluí-lo na etiqueta de vitrina.",
     "health_registry_placeholder": "ex: PT 12345 ou registo sanitário...",
-    "element_expiration_date": "Data de validade"
+    "element_expiration_date": "Data de validade",
+    "dimensions_margins_title": "Dimensões e margens da etiqueta",
+    "dimensions_margins_desc": "Indique o tamanho em milímetros e as margens superior e laterais em píxeis da sua etiqueta de vitrina.",
+    "margin_top_label": "Margem superior (px)",
+    "margin_horizontal_label": "Margem lateral (px)"
   },
   "elaboration_packaging": {
     "btn_package": "Embalar",

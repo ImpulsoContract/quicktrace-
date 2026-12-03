@@ -2748,7 +2748,11 @@
     "health_registry_title": "Registre sanitaire",
     "health_registry_desc": "Indiquez le numéro de registre sanitaire de votre entreprise pour l'inclure sur l'étiquette de vitrine.",
     "health_registry_placeholder": "ex: FR 12.345.678 ou registre sanitaire...",
-    "element_expiration_date": "Date de péremption"
+    "element_expiration_date": "Date de péremption",
+    "dimensions_margins_title": "Dimensions et marges de l’étiquette",
+    "dimensions_margins_desc": "Indiquez la taille en millimètres ainsi que les marges supérieure et latérales en pixels de votre étiquette de vitrine.",
+    "margin_top_label": "Marge supérieure (px)",
+    "margin_horizontal_label": "Marge latérale (px)"
   },
   "elaboration_packaging": {
     "btn_package": "Conditionner",
