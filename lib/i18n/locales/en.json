@@ -2829,5 +2829,20 @@
   "packaging_section": {
     "title": "Packaging",
     "description": "Manage the available components for packaging your elaborations."
+  },
+  "label_print": {
+    "translate_label": "Translate label",
+    "no_translate": "Do not translate",
+    "lang_ca": "Catalan",
+    "lang_en": "English",
+    "lang_fr": "French",
+    "lang_it": "Italian",
+    "lang_pt": "Portuguese",
+    "ai_translate_hint": "The label content will be automatically translated into the selected language before generating the PDF.",
+    "print_btn": "Print label",
+    "translate_and_print_btn": "Translate and print",
+    "generating_btn": "Generating PDF...",
+    "translating_btn": "Translating and generating PDF...",
+    "translation_error": "Could not translate the label. Please try again."
   }
 }

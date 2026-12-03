@@ -2824,5 +2824,20 @@
   "packaging_section": {
     "title": "Confezionamento",
     "description": "Gestisci i componenti disponibili per il confezionamento delle tue elaborazioni."
+  },
+  "label_print": {
+    "translate_label": "Traduci etichetta",
+    "no_translate": "Non tradurre",
+    "lang_ca": "Catalano",
+    "lang_en": "Inglese",
+    "lang_fr": "Francese",
+    "lang_it": "Italiano",
+    "lang_pt": "Portoghese",
+    "ai_translate_hint": "Il contenuto dell’etichetta verrà tradotto automaticamente nella lingua selezionata prima di generare il PDF.",
+    "print_btn": "Stampa etichetta",
+    "translate_and_print_btn": "Traduci e stampa",
+    "generating_btn": "Generazione PDF...",
+    "translating_btn": "Traduzione e generazione PDF...",
+    "translation_error": "Impossibile tradurre l’etichetta. Riprova."
   }
 }

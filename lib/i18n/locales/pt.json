@@ -2823,5 +2823,20 @@
   "packaging_section": {
     "title": "Embalamento",
     "description": "Gira os componentes disponíveis para o embalamento das suas elaborações."
+  },
+  "label_print": {
+    "translate_label": "Traduzir etiqueta",
+    "no_translate": "Não traduzir",
+    "lang_ca": "Catalão",
+    "lang_en": "Inglês",
+    "lang_fr": "Francês",
+    "lang_it": "Italiano",
+    "lang_pt": "Português",
+    "ai_translate_hint": "O conteúdo da etiqueta será traduzido automaticamente para o idioma selecionado antes de gerar o PDF.",
+    "print_btn": "Imprimir etiqueta",
+    "translate_and_print_btn": "Traduzir e imprimir",
+    "generating_btn": "A gerar PDF...",
+    "translating_btn": "A traduzir e gerar PDF...",
+    "translation_error": "Não foi possível traduzir a etiqueta. Por favor, tente novamente."
   }
 }

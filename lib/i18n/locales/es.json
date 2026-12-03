@@ -2829,5 +2829,20 @@
   "packaging_section": {
     "title": "Envasado",
     "description": "Gestiona los componentes disponibles para el envasado de tus elaboraciones."
+  },
+  "label_print": {
+    "translate_label": "Traducir etiqueta",
+    "no_translate": "No traducir",
+    "lang_ca": "Catalán",
+    "lang_en": "Inglés",
+    "lang_fr": "Francés",
+    "lang_it": "Italiano",
+    "lang_pt": "Portugués",
+    "ai_translate_hint": "El contenido de la etiqueta se traducirá automáticamente al idioma seleccionado antes de generar el PDF.",
+    "print_btn": "Imprimir etiqueta",
+    "translate_and_print_btn": "Traducir e imprimir",
+    "generating_btn": "Generando PDF...",
+    "translating_btn": "Traduciendo y generando PDF...",
+    "translation_error": "No se pudo traducir la etiqueta. Por favor, inténtalo de nuevo."
   }
 }

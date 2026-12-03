@@ -2824,5 +2824,20 @@
   "packaging_section": {
     "title": "Conditionnement",
     "description": "Gérez les composants disponibles pour le conditionnement de vos élaborations."
+  },
+  "label_print": {
+    "translate_label": "Traduire l’étiquette",
+    "no_translate": "Ne pas traduire",
+    "lang_ca": "Catalan",
+    "lang_en": "Anglais",
+    "lang_fr": "Français",
+    "lang_it": "Italien",
+    "lang_pt": "Portugais",
+    "ai_translate_hint": "Le contenu de l’étiquette sera traduit automatiquement dans la langue sélectionnée avant de générer le PDF.",
+    "print_btn": "Imprimer l’étiquette",
+    "translate_and_print_btn": "Traduire et imprimer",
+    "generating_btn": "Génération du PDF...",
+    "translating_btn": "Traduction et génération du PDF...",
+    "translation_error": "Impossible de traduire l’étiquette. Veuillez réessayer."
   }
 }

@@ -46,6 +46,7 @@ import AssignLotWarehouseModal from "@/components/AssignLotWarehouseModal";
 import TaskAlertsConfigModal from "@/components/TaskAlertsConfigModal";
 import LabelTypeChoiceModal from "@/components/LabelTypeChoiceModal";
 import VitrinaLabelConfigModal, { mergeVitrinaLabelConfig } from "@/components/VitrinaLabelConfigModal";
+import PrintLabelModal from "@/components/PrintLabelModal";
 import MenuConfigModal from "@/components/MenuConfigModal";
 import WorkerPerformanceModal from "@/components/WorkerPerformanceModal";
 import { generateVitrinaLabelPDF } from "@/lib/vitrinaLabelGenerator";
@@ -725,6 +726,11 @@ export default function ClientDashboard() {
   const [elaborationForAssignWarehouse, setElaborationForAssignWarehouse] = useState(null);
   const [isPackagingModalOpen, setIsPackagingModalOpen] = useState(false);
   const [elaborationForPackaging, setElaborationForPackaging] = useState(null);
+  const [printLabelModal, setPrintLabelModal] = useState({
+    isOpen: false,
+    elaboration: null,
+    labelType: "product"
+  });
 
   const fetchWarehouses = async () => {
     try {
@@ -3650,7 +3656,8 @@ export default function ClientDashboard() {
     }
   };
 
-  const generateLabelPDF = (elaboration, overrideConfig = null, isPreview = false) => {
+  const generateLabelPDF = (elaboration, overrideConfig = null, isPreview = false, translatedData = null, targetLanguage = null) => {
+    const trLabels = translatedData?.labels || {};
     const config = overrideConfig ? mergeLabelConfig(overrideConfig) : mergeLabelConfig(profile?.labelConfig);
     const foundRecipe = recipes.find(r => r.id === (elaboration?.recipeId || elaboration?.recipe?.id));
     const targetRecipe = {
@@ -3731,13 +3738,13 @@ export default function ClientDashboard() {
         case 'recipeName':
           doc.setFont("helvetica", "bold");
           doc.setFontSize(fontSize + 2); 
-          const nameLines = doc.splitTextToSize(targetRecipe.name || elaboration.name || "Elaboración", columnWidth);
+          const nameLines = doc.splitTextToSize(translatedData?.recipeName || targetRecipe.name || elaboration.name || "Elaboración", columnWidth);
           doc.text(nameLines, startX, currentY);
           currentY += (nameLines.length * lineHeightMM);
           break;
         case 'lote':
           doc.setFont("helvetica", "bold");
-          doc.text(`${t('dashboard.lote')}:`, startX, currentY);
+          doc.text(`${trLabels.lote || t('dashboard.lote')}:`, startX, currentY);
           currentY += lineHeightMM;
           doc.setFont("helvetica", "normal");
           doc.text(elaboration.name, startX, currentY);
@@ -3745,7 +3752,7 @@ export default function ClientDashboard() {
           break;
         case 'madeBy':
           if (elaboration.personName) {
-            let personLabel = t('traceability_form.label_made_by');
+            let personLabel = trLabels.madeBy || t('traceability_form.label_made_by');
             if (!personLabel.endsWith(':')) personLabel += ':';
             doc.setFont("helvetica", "bold");
             doc.text(personLabel, startX, currentY);
@@ -3757,7 +3764,7 @@ export default function ClientDashboard() {
           break;
         case 'elaborationDate':
           doc.setFont("helvetica", "bold");
-          doc.text(`${t('traceability_form.label_date')}:`, startX, currentY);
+          doc.text(`${trLabels.date || t('traceability_form.label_date')}:`, startX, currentY);
           currentY += lineHeightMM;
           doc.setFont("helvetica", "normal");
           const dateStr = formatDateTimeDDMMYYYY(elaboration.date);
@@ -3767,8 +3774,8 @@ export default function ClientDashboard() {
         case 'expirationDate':
           if (elaboration.expirationDate) {
             const expLabel = targetRecipe.expiryType === "BEST_BEFORE" 
-              ? t('traceability_form.label_best_before') 
-              : t('traceability_form.label_expiration');
+              ? (trLabels.bestBefore || t('traceability_form.label_best_before'))
+              : (trLabels.expiration || t('traceability_form.label_expiration'));
             doc.setFont("helvetica", "bold");
             doc.text(`${expLabel}:`, startX, currentY);
             currentY += lineHeightMM;
@@ -3781,7 +3788,7 @@ export default function ClientDashboard() {
         case 'netWeight':
           if (elaboration.netWeight) {
             doc.setFont("helvetica", "bold");
-            doc.text(`${t('traceability_form.label_net_weight') || "Peso neto"}:`, startX, currentY);
+            doc.text(`${trLabels.netWeight || t('traceability_form.label_net_weight') || "Peso neto"}:`, startX, currentY);
             currentY += lineHeightMM;
             doc.setFont("helvetica", "normal");
             doc.text(elaboration.netWeight, startX, currentY);
@@ -3801,31 +3808,35 @@ export default function ClientDashboard() {
           }
           break;
         case 'elaborationInstructions':
-          if (targetRecipe.elaborationInstructions) {
+          const resolvedElabInstr = translatedData?.elaborationInstructions !== undefined ? translatedData.elaborationInstructions : targetRecipe.elaborationInstructions;
+          if (resolvedElabInstr) {
             doc.setFont("helvetica", "bold");
-            doc.text("Elaboración:", startX, currentY);
+            doc.text(`${trLabels.elaboration || t('recipes.elaboration_tab') || "Elaboración"}:`, startX, currentY);
             currentY += lineHeightMM;
             doc.setFont("helvetica", "normal");
-            const splitText = doc.splitTextToSize(targetRecipe.elaborationInstructions, columnWidth);
+            const splitText = doc.splitTextToSize(resolvedElabInstr, columnWidth);
             doc.text(splitText, startX, currentY);
             currentY += (splitText.length * lineHeightMM);
           }
           break;
         case 'conservationInstructions':
-          if (targetRecipe.conservationInstructions) {
+          const resolvedConsInstr = translatedData?.conservationInstructions !== undefined ? translatedData.conservationInstructions : targetRecipe.conservationInstructions;
+          if (resolvedConsInstr) {
             doc.setFont("helvetica", "bold");
-            doc.text("Conservación:", startX, currentY);
+            doc.text(`${trLabels.conservation || t('recipes.conservation_label') || "Conservación"}:`, startX, currentY);
             currentY += lineHeightMM;
             doc.setFont("helvetica", "normal");
-            const splitText = doc.splitTextToSize(targetRecipe.conservationInstructions, columnWidth);
+            const splitText = doc.splitTextToSize(resolvedConsInstr, columnWidth);
             doc.text(splitText, startX, currentY);
             currentY += (splitText.length * lineHeightMM);
           }
           break;
         case 'allergens':
           if (targetRecipe.allergens && targetRecipe.allergens.length > 0) {
-            const allergensList = targetRecipe.allergens.map(a => t(`allergens.list.${a}`) || a).join(', ');
-            const titleTxt = `${t('allergens.prefix_label') || "Alérgenos: "}${allergensList}`;
+            const allergensList = Array.isArray(translatedData?.allergens) && translatedData.allergens.length > 0
+              ? translatedData.allergens.join(', ')
+              : targetRecipe.allergens.map(a => t(`allergens.list.${a}`) || a).join(', ');
+            const titleTxt = `${trLabels.allergensPrefix || t('allergens.prefix_label') || "Alérgenos: "}${allergensList}`;
             doc.setFont("helvetica", "bold");
             const lines = doc.splitTextToSize(titleTxt, columnWidth);
             doc.text(lines, startX, currentY);
@@ -3838,7 +3849,7 @@ export default function ClientDashboard() {
             currentY += 2;
             doc.setFont("helvetica", "bold");
             doc.setFontSize(Math.max(2, fontSize - 2));
-            const titleTxt = doc.splitTextToSize(t('traceability_form.label_nutritional_title') || "Información nutricional\n(Valores medios por 100g)", columnWidth - 2);
+            const titleTxt = doc.splitTextToSize(trLabels.nutritionalTitle || t('traceability_form.label_nutritional_title') || "Información nutricional\n(Valores medios por 100g)", columnWidth - 2);
             doc.setDrawColor(0);
             doc.setLineWidth(0.3);
             const titleHeight = (titleTxt.length * lineHeightMM) + 2;
@@ -3859,11 +3870,11 @@ export default function ClientDashboard() {
               doc.text(linesRight, startX + (columnWidth * 0.55) + 1, currentY + lineHeightMM);
               currentY += rowHeight;
             };
-            drawRow(t('traceability_form.label_energy') || "Valor\nenergético", nInfo.energyValue || "");
-            drawRow(t('traceability_form.label_fats') || "Grasas\nde las cuales saturadas", (nInfo.fats || "") + "\n" + (nInfo.saturatedFats || ""));
-            drawRow(t('traceability_form.label_carbs') || "Hidratos de carbono\nde los cuales azúcares", (nInfo.carbohydrates || "") + "\n" + (nInfo.sugars || ""));
-            drawRow(t('traceability_form.label_proteins') || "Proteínas", nInfo.proteins || "");
-            drawRow(t('traceability_form.label_salt') || "Sal", nInfo.salt || "");
+            drawRow(trLabels.energy || t('traceability_form.label_energy') || "Valor\nenergético", nInfo.energyValue || "");
+            drawRow(trLabels.fats || t('traceability_form.label_fats') || "Grasas\nde las cuales saturadas", (nInfo.fats || "") + "\n" + (nInfo.saturatedFats || ""));
+            drawRow(trLabels.carbs || t('traceability_form.label_carbs') || "Hidratos de carbono\nde los cuales azúcares", (nInfo.carbohydrates || "") + "\n" + (nInfo.sugars || ""));
+            drawRow(trLabels.proteins || t('traceability_form.label_proteins') || "Proteínas", nInfo.proteins || "");
+            drawRow(trLabels.salt || t('traceability_form.label_salt') || "Sal", nInfo.salt || "");
             doc.setFontSize(fontSize);
           }
           break;
@@ -3871,19 +3882,19 @@ export default function ClientDashboard() {
           if (targetRecipe?.useCustomLabelIngredients && targetRecipe?.customLabelIngredients && targetRecipe.customLabelIngredients.trim()) {
             if (config.ingredientOptions?.showLabel !== false) {
               doc.setFont("helvetica", "bold");
-              doc.text(t('modals.ingredients'), startX, currentY);
+              doc.text(trLabels.ingredients || t('modals.ingredients'), startX, currentY);
               currentY += lineHeightMM;
             }
             doc.setFont("helvetica", "normal");
 
-            const customText = targetRecipe.customLabelIngredients.trim();
+            const customText = (translatedData?.customLabelIngredients || targetRecipe.customLabelIngredients).trim();
             const splitText = doc.splitTextToSize(customText, columnWidth);
             doc.text(splitText, startX, currentY, { maxWidth: columnWidth, align: 'left' });
             currentY += (splitText.length * lineHeightMM);
           } else if (elaboration.ingredients && elaboration.ingredients.length > 0) {
             if (config.ingredientOptions?.showLabel !== false) {
               doc.setFont("helvetica", "bold");
-              doc.text(t('modals.ingredients'), startX, currentY);
+              doc.text(trLabels.ingredients || t('modals.ingredients'), startX, currentY);
               currentY += lineHeightMM;
             }
             doc.setFont("helvetica", "normal");
@@ -3893,7 +3904,7 @@ export default function ClientDashboard() {
             let paragraphParts = [];
             const seenLabelIngNames = new Set();
 
-            elaboration.ingredients.forEach(ing => {
+            elaboration.ingredients.forEach((ing, ingIdx) => {
               let displayName = ing.name;
               if (targetRecipe && targetRecipe.ingredients) {
                 const recipeIng = targetRecipe.ingredients.find(ri => 
@@ -3902,6 +3913,9 @@ export default function ClientDashboard() {
                 if (recipeIng && recipeIng.expandItem && recipeIng.expandedText) {
                   displayName = recipeIng.expandedText;
                 }
+              }
+              if (Array.isArray(translatedData?.ingredients) && translatedData.ingredients[ingIdx]) {
+                displayName = translatedData.ingredients[ingIdx];
               }
 
               // Deduplicate if neither lote nor amount is displayed on label
@@ -3965,7 +3979,7 @@ export default function ClientDashboard() {
           const hrText = config.healthRegistry || profile?.labelConfig?.healthRegistry;
           if (hrText) {
             doc.setFont("helvetica", "bold");
-            doc.text(`${t('modals.labels_health_registry') || "Registro sanitario"}:`, startX, currentY);
+            doc.text(`${trLabels.healthRegistry || t('modals.labels_health_registry') || "Registro sanitario"}:`, startX, currentY);
             currentY += lineHeightMM;
             doc.setFont("helvetica", "normal");
             const splitHR = doc.splitTextToSize(hrText, columnWidth);
@@ -3974,7 +3988,7 @@ export default function ClientDashboard() {
           }
           break;
         case 'otherText':
-          const otText = config.otherText || profile?.labelConfig?.otherText;
+          const otText = translatedData?.otherText !== undefined ? translatedData.otherText : (config.otherText || profile?.labelConfig?.otherText);
           if (otText && otText.trim()) {
             doc.setFont("helvetica", "normal");
             const splitOT = doc.splitTextToSize(otText.trim(), columnWidth);
@@ -3986,7 +4000,7 @@ export default function ClientDashboard() {
           if (elaboration.dryingRoomIn || elaboration.dryingRoomOut) {
             if (elaboration.dryingRoomIn) {
               doc.setFont("helvetica", "bold");
-              doc.text(`${t('traceability_form.label_drying_in') || "Entrada secadero"}:`, startX, currentY);
+              doc.text(`${trLabels.dryingIn || t('traceability_form.label_drying_in') || "Entrada secadero"}:`, startX, currentY);
               currentY += lineHeightMM;
               doc.setFont("helvetica", "normal");
               doc.text(elaboration.dryingRoomIn, startX, currentY);
@@ -3994,7 +4008,7 @@ export default function ClientDashboard() {
             }
             if (elaboration.dryingRoomOut) {
               doc.setFont("helvetica", "bold");
-              doc.text(`${t('traceability_form.label_drying_out') || "Salida secadero"}:`, startX, currentY);
+              doc.text(`${trLabels.dryingOut || t('traceability_form.label_drying_out') || "Salida secadero"}:`, startX, currentY);
               currentY += lineHeightMM;
               doc.setFont("helvetica", "normal");
               doc.text(elaboration.dryingRoomOut, startX, currentY);
@@ -4004,9 +4018,10 @@ export default function ClientDashboard() {
           break;
         case 'elaborationNotes':
         case 'elaborationExtraInfo':
-          if (elaboration.extraInfo && elaboration.extraInfo.trim()) {
+          const resolvedElabNotes = translatedData?.elaborationNotes !== undefined ? translatedData.elaborationNotes : elaboration.extraInfo;
+          if (resolvedElabNotes && resolvedElabNotes.trim()) {
             doc.setFont("helvetica", "normal");
-            const splitNotes = doc.splitTextToSize(elaboration.extraInfo.trim(), columnWidth);
+            const splitNotes = doc.splitTextToSize(resolvedElabNotes.trim(), columnWidth);
             doc.text(splitNotes, startX, currentY);
             currentY += (splitNotes.length * lineHeightMM);
           }
@@ -4040,10 +4055,11 @@ export default function ClientDashboard() {
       return doc.output('blob');
     }
 
-    doc.save(`Etiqueta_${elaboration?.name || "elaboracion"}.pdf`);
+    const langSuffix = targetLanguage && targetLanguage !== "none" ? `_${targetLanguage.toUpperCase()}` : "";
+    doc.save(`Etiqueta_${elaboration?.name || "elaboracion"}${langSuffix}.pdf`);
   };
 
-  const generateVitrinaLabel = (elaboration, overrideConfig = null, isPreview = false) => {
+  const generateVitrinaLabel = (elaboration, overrideConfig = null, isPreview = false, translatedData = null, targetLanguage = null) => {
     return generateVitrinaLabelPDF({
       elaboration,
       overrideConfig,
@@ -4051,8 +4067,123 @@ export default function ClientDashboard() {
       recipes,
       t,
       locale,
-      isPreview
+      isPreview,
+      translatedData,
+      targetLanguage
     });
+  };
+
+  const handleOpenPrintLabelModal = (elaboration, labelType = "product") => {
+    setPrintLabelModal({
+      isOpen: true,
+      elaboration,
+      labelType
+    });
+  };
+
+  const handleConfirmPrintLabel = async (targetLanguage) => {
+    const { elaboration, labelType } = printLabelModal;
+    if (!elaboration) return;
+
+    if (!targetLanguage || targetLanguage === "none") {
+      if (labelType === "vitrina") {
+        generateVitrinaLabel(elaboration);
+      } else {
+        generateLabelPDF(elaboration);
+      }
+      return;
+    }
+
+    // Build complete label content payload for Gemini translation
+    const foundRecipe = (recipes || []).find(r => r.id === (elaboration?.recipeId || elaboration?.recipe?.id));
+    const targetRecipe = {
+      ...(foundRecipe || {}),
+      ...(elaboration?.recipe || {}),
+      useCustomLabelIngredients: (elaboration?.recipe?.useCustomLabelIngredients !== undefined
+        ? elaboration.recipe.useCustomLabelIngredients
+        : foundRecipe?.useCustomLabelIngredients) ?? false,
+      customLabelIngredients: (elaboration?.recipe?.customLabelIngredients !== undefined
+        ? elaboration.recipe.customLabelIngredients
+        : foundRecipe?.customLabelIngredients) ?? "",
+      name: elaboration?.recipe?.name || foundRecipe?.name || elaboration?.name || "Elaboración",
+      allergens: elaboration?.recipe?.allergens || foundRecipe?.allergens || elaboration?.allergens || []
+    };
+
+    const resolvedIngredients = (elaboration?.ingredients || []).map((ing) => {
+      let displayName = ing.name || "";
+      if (targetRecipe?.ingredients) {
+        const recipeIng = targetRecipe.ingredients.find(
+          (ri) => ri.name?.trim().toLowerCase() === ing.name?.trim().toLowerCase()
+        );
+        if (recipeIng?.expandItem && recipeIng?.expandedText) {
+          displayName = recipeIng.expandedText;
+        }
+      }
+      return displayName;
+    });
+
+    const resolvedAllergens = (targetRecipe.allergens || []).map(
+      (a) => t(`allergens.list.${a}`) || a
+    );
+
+    const productCfg = mergeLabelConfig(profile?.labelConfig);
+    const vitrinaCfg = mergeVitrinaLabelConfig(profile?.vitrinaLabelConfig, profile);
+
+    const contentPayload = {
+      recipeName: targetRecipe.name || "",
+      ingredients: resolvedIngredients,
+      customLabelIngredients: targetRecipe.useCustomLabelIngredients ? (targetRecipe.customLabelIngredients || "") : "",
+      elaborationInstructions: targetRecipe.elaborationInstructions || "",
+      conservationInstructions: targetRecipe.conservationInstructions || "",
+      elaborationNotes: elaboration?.extraInfo || "",
+      freeText: labelType === "vitrina" ? (vitrinaCfg.freeText || "") : "",
+      otherText: labelType === "product" ? (productCfg.otherText || "") : "",
+      allergens: resolvedAllergens,
+      labels: {
+        lote: t("dashboard.lote") || "Lote",
+        madeBy: t("traceability_form.label_made_by") || "Elaborado por",
+        date: t("traceability_form.label_date") || "Fecha",
+        expiration: t("traceability_form.label_expiration") || "Caducidad",
+        bestBefore: t("traceability_form.label_best_before") || "Consumo preferente",
+        netWeight: t("traceability_form.label_net_weight") || "Peso neto",
+        elaboration: t("recipes.elaboration_tab") || "Elaboración",
+        conservation: t("recipes.conservation_label") || "Conservación",
+        allergensPrefix: t("allergens.prefix_label") || "Alérgenos: ",
+        nutritionalTitle: t("traceability_form.label_nutritional_title") || "Información nutricional\n(Valores medios por 100g)",
+        energy: t("traceability_form.label_energy") || "Valor\nenergético",
+        fats: t("traceability_form.label_fats") || "Grasas\nde las cuales saturadas",
+        carbs: t("traceability_form.label_carbs") || "Hidratos de carbono\nde los cuales azúcares",
+        proteins: t("traceability_form.label_proteins") || "Proteínas",
+        salt: t("traceability_form.label_salt") || "Sal",
+        ingredients: t("modals.ingredients") || "Ingredientes",
+        healthRegistry: labelType === "vitrina"
+          ? (t("vitrina_labels.element_health_registry") || t("modals.labels_health_registry") || "Registro sanitario")
+          : (t("modals.labels_health_registry") || "Registro sanitario"),
+        dryingIn: t("traceability_form.label_drying_in") || "Entrada secadero",
+        dryingOut: t("traceability_form.label_drying_out") || "Salida secadero",
+        notes: t("traceability_form.elaboration_notes") || "Notas"
+      }
+    };
+
+    const res = await fetch("/api/client/labels/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        targetLanguage,
+        content: contentPayload
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.success || !data.translated) {
+      throw new Error(data.error || t("label_print.translation_error") || "Error al traducir la etiqueta");
+    }
+
+    if (labelType === "vitrina") {
+      generateVitrinaLabel(elaboration, null, false, data.translated, targetLanguage);
+    } else {
+      generateLabelPDF(elaboration, null, false, data.translated, targetLanguage);
+    }
   };
 
   const generateGoodsReportPDF = async (startDate, endDate) => {
@@ -9577,7 +9708,7 @@ export default function ClientDashboard() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  generateLabelPDF(el);
+                                  handleOpenPrintLabelModal(el, "product");
                                 }}
                                 className="btn-action-uniform"
                                 style={{ 
@@ -9608,7 +9739,7 @@ export default function ClientDashboard() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  generateVitrinaLabel(el);
+                                  handleOpenPrintLabelModal(el, "vitrina");
                                 }}
                                 className="btn-action-uniform"
                                 style={{ 
@@ -10147,7 +10278,7 @@ export default function ClientDashboard() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              generateLabelPDF(el);
+                              handleOpenPrintLabelModal(el, "product");
                             }}
                             className="btn-action-uniform"
                             style={{ 
@@ -10178,7 +10309,7 @@ export default function ClientDashboard() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              generateVitrinaLabel(el);
+                              handleOpenPrintLabelModal(el, "vitrina");
                             }}
                             className="btn-action-uniform"
                             style={{ 
@@ -13415,7 +13546,7 @@ export default function ClientDashboard() {
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    generateLabelPDF(elab);
+                                    handleOpenPrintLabelModal(elab, "product");
                                   }}
                                   className="btn-action-uniform"
                                   style={{ 
@@ -13440,7 +13571,7 @@ export default function ClientDashboard() {
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    generateVitrinaLabel(elab);
+                                    handleOpenPrintLabelModal(elab, "vitrina");
                                   }}
                                   className="btn-action-uniform"
                                   style={{ 
@@ -14612,6 +14743,14 @@ export default function ClientDashboard() {
           }}
         />
       )}
+
+      <PrintLabelModal
+        isOpen={printLabelModal.isOpen}
+        elaboration={printLabelModal.elaboration}
+        labelType={printLabelModal.labelType}
+        onClose={() => setPrintLabelModal({ isOpen: false, elaboration: null, labelType: "product" })}
+        onConfirmPrint={handleConfirmPrintLabel}
+      />
 
       {isMenuConfigModalOpen && (
         <MenuConfigModal 
