@@ -383,7 +383,8 @@
     "delivery_note_reset_prefix": "Ripristina prefisso (ALB-)",
     "task_alerts_title": "Configura avvisi e calendario delle attività",
     "task_alerts_desc": "Definisci avvisi e frequenze periodiche per la registrazione delle attività e controlli sanitari.",
-    "alerts_badge": "avvisi"
+    "alerts_badge": "avvisi",
+    "elaboration_packaging_enable": "Confezionamento delle elaborazioni"
   },
   "dashboard": {
     "welcome": "Ciao",
@@ -2735,5 +2736,32 @@
     "health_registry_desc": "Inserisci il numero di registro sanitario della tua azienda per includerlo nell'etichetta di vetrina.",
     "health_registry_placeholder": "es: IT 12 3456 o registro sanitario...",
     "element_expiration_date": "Data di scadenza"
+  },
+  "elaboration_packaging": {
+    "btn_package": "Confeziona",
+    "modal_title": "Confezionamento dell’elaborazione",
+    "total_produced_label": "Quantità prodotta",
+    "total_packaged_label": "Totale confezionato",
+    "remaining_label": "Rimane da confezionare",
+    "not_specified": "Non specificata",
+    "default_unit": "pz",
+    "units_short": "pz",
+    "units_label_inline": "pz",
+    "exceeded_warning": "Supera la quantità prodotta",
+    "completed_badge": "Tutto confezionato",
+    "new_packaging_btn": "Crea nuovo confezionamento",
+    "new_packaging_title": "Nuovo confezionamento",
+    "form_help_example": "Indica il peso per unità e il numero di unità confezionate. Ad esempio, se l’unità di misura è kg e prepari 30 unità da 1 kg, inserisci 1 in «Peso per unità» e 30 in «Unità confezionate».",
+    "weight_per_unit_label": "Peso per unità",
+    "weight_per_unit_placeholder": "Es: 1",
+    "units_packaged_label": "Unità confezionate",
+    "units_packaged_placeholder": "Es: 30",
+    "record_total_preview": "Totale di questo confezionamento",
+    "save_btn": "Salva confezionamento",
+    "records_list_title": "Confezionamenti registrati",
+    "empty_state": "Non è stato ancora registrato alcun confezionamento per questa elaborazione.",
+    "invalid_weight": "Il peso per unità deve essere un numero maggiore di 0.",
+    "invalid_units": "Le unità confezionate devono essere un numero intero maggiore di 0.",
+    "confirm_delete": "Sei sicuro di voler eliminare questo record di confezionamento?"
   }
 }

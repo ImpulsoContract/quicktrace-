@@ -383,7 +383,8 @@
     "delivery_note_reset_prefix": "Restaurer le préfixe (ALB-)",
     "task_alerts_title": "Configurer les alertes et le calendrier des tâches",
     "task_alerts_desc": "Définissez des alertes et fréquences périodiques pour l'enregistrement des tâches et contrôles sanitaires.",
-    "alerts_badge": "alertes"
+    "alerts_badge": "alertes",
+    "elaboration_packaging_enable": "Conditionnement des élaborations"
   },
   "dashboard": {
     "welcome": "Bonjour",
@@ -2735,5 +2736,32 @@
     "health_registry_desc": "Indiquez le numéro de registre sanitaire de votre entreprise pour l'inclure sur l'étiquette de vitrine.",
     "health_registry_placeholder": "ex: FR 12.345.678 ou registre sanitaire...",
     "element_expiration_date": "Date de péremption"
+  },
+  "elaboration_packaging": {
+    "btn_package": "Conditionner",
+    "modal_title": "Conditionnement de l’élaboration",
+    "total_produced_label": "Quantité élaborée",
+    "total_packaged_label": "Total conditionné",
+    "remaining_label": "Reste à conditionner",
+    "not_specified": "Non spécifiée",
+    "default_unit": "u",
+    "units_short": "unités",
+    "units_label_inline": "unités",
+    "exceeded_warning": "Dépasse la quantité élaborée",
+    "completed_badge": "Entièrement conditionné",
+    "new_packaging_btn": "Créer un conditionnement",
+    "new_packaging_title": "Nouveau conditionnement",
+    "form_help_example": "Indiquez le poids par unité et le nombre d’unités conditionnées. Par exemple, si l’unité de mesure est kg et que vous faites 30 unités de 1 kg, saisissez 1 dans « Poids par unité » et 30 dans « Unités conditionnées ».",
+    "weight_per_unit_label": "Poids par unité",
+    "weight_per_unit_placeholder": "Ex : 1",
+    "units_packaged_label": "Unités conditionnées",
+    "units_packaged_placeholder": "Ex : 30",
+    "record_total_preview": "Total de ce conditionnement",
+    "save_btn": "Enregistrer le conditionnement",
+    "records_list_title": "Conditionnements enregistrés",
+    "empty_state": "Aucun conditionnement n’a encore été enregistré pour cette élaboration.",
+    "invalid_weight": "Le poids par unité doit être un nombre supérieur à 0.",
+    "invalid_units": "Les unités conditionnées doivent être un nombre entier supérieur à 0.",
+    "confirm_delete": "Êtes-vous sûr de vouloir supprimer cet enregistrement de conditionnement ?"
   }
 }

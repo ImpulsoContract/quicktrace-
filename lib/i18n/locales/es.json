@@ -383,7 +383,8 @@
     "delivery_note_reset_prefix": "Restaurar prefijo (ALB-)",
     "task_alerts_title": "Configurar alertas y calendario de tareas",
     "task_alerts_desc": "Define alertas y frecuencias periódicas para el registro de tareas y controles sanitarios.",
-    "alerts_badge": "alertas"
+    "alerts_badge": "alertas",
+    "elaboration_packaging_enable": "Envasado de elaboraciones"
   },
   "dashboard": {
     "welcome": "Hola",
@@ -2740,5 +2741,32 @@
     "health_registry_desc": "Indica el número de registro sanitario de tu empresa (o RGSEAA) para poder incluirlo en la etiqueta de vitrina.",
     "health_registry_placeholder": "ej: ES 10.01234/B o RGSEAA...",
     "element_expiration_date": "Fecha de caducidad"
+  },
+  "elaboration_packaging": {
+    "btn_package": "Envasar",
+    "modal_title": "Envasado de elaboración",
+    "total_produced_label": "Cantidad elaborada",
+    "total_packaged_label": "Total envasado",
+    "remaining_label": "Queda por envasar",
+    "not_specified": "No especificada",
+    "default_unit": "ud",
+    "units_short": "uds",
+    "units_label_inline": "uds",
+    "exceeded_warning": "Supera la cantidad elaborada",
+    "completed_badge": "Todo envasado",
+    "new_packaging_btn": "Crear nuevo envasado",
+    "new_packaging_title": "Nuevo envasado",
+    "form_help_example": "Indica el peso por unidad y el número de unidades envasadas. Por ejemplo, si la unidad de medida es kg y haces 30 unidades de 1 kg, en «Peso por unidad» pondrás 1 y en «Unidades envasadas» pondrás 30.",
+    "weight_per_unit_label": "Peso por unidad",
+    "weight_per_unit_placeholder": "Ej: 1",
+    "units_packaged_label": "Unidades envasadas",
+    "units_packaged_placeholder": "Ej: 30",
+    "record_total_preview": "Total de este envasado",
+    "save_btn": "Guardar envasado",
+    "records_list_title": "Envasados realizados",
+    "empty_state": "Todavía no se ha registrado ningún envasado para esta elaboración.",
+    "invalid_weight": "El peso por unidad debe ser un número mayor que 0.",
+    "invalid_units": "Las unidades envasadas deben ser un número entero mayor que 0.",
+    "confirm_delete": "¿Estás seguro de que deseas eliminar este registro de envasado?"
   }
 }

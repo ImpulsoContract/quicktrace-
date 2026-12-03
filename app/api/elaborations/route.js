@@ -112,6 +112,9 @@ export async function GET(req) {
           stockAdjustments: {
             orderBy: { createdAt: 'desc' }
           },
+          packagings: {
+            orderBy: { createdAt: 'desc' }
+          },
           warehouse: true
         },
         orderBy: {
@@ -162,6 +165,9 @@ export async function GET(req) {
             orderBy: { date: 'desc' }
           },
           stockAdjustments: {
+            orderBy: { createdAt: 'desc' }
+          },
+          packagings: {
             orderBy: { createdAt: 'desc' }
           },
           warehouse: true

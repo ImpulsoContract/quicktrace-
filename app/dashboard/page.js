@@ -37,6 +37,7 @@ import {
 import ElaborationStockModal from "@/components/ElaborationStockModal";
 import ManageWarehousesModal from "@/components/ManageWarehousesModal";
 import AssignWarehouseModal from "@/components/AssignWarehouseModal";
+import ElaborationPackagingModal from "@/components/ElaborationPackagingModal";
 import SelectWarehousesPdfModal from "@/components/SelectWarehousesPdfModal";
 import LinkGoodsIngredientModal from "@/components/LinkGoodsIngredientModal";
 import AssignLotWarehouseModal from "@/components/AssignLotWarehouseModal";
@@ -718,6 +719,8 @@ export default function ClientDashboard() {
   const [isAssignWarehouseModalOpen, setIsAssignWarehouseModalOpen] = useState(false);
   const [isSelectWarehousesPdfModalOpen, setIsSelectWarehousesPdfModalOpen] = useState(false);
   const [elaborationForAssignWarehouse, setElaborationForAssignWarehouse] = useState(null);
+  const [isPackagingModalOpen, setIsPackagingModalOpen] = useState(false);
+  const [elaborationForPackaging, setElaborationForPackaging] = useState(null);
 
   const fetchWarehouses = async () => {
     try {
@@ -734,6 +737,11 @@ export default function ClientDashboard() {
   const handleOpenAssignWarehouseModal = (elaboration) => {
     setElaborationForAssignWarehouse(elaboration);
     setIsAssignWarehouseModalOpen(true);
+  };
+
+  const handleOpenPackagingModal = (elaboration) => {
+    setElaborationForPackaging(elaboration);
+    setIsPackagingModalOpen(true);
   };
   const [cleaningFilters, setCleaningFilters] = useState({ startDate: "", endDate: "" });
 
@@ -2887,7 +2895,7 @@ export default function ClientDashboard() {
       const data = await res.json();
       if (!data.error) {
         setProfile(data);
-        if (updates.currency || updates.lotFormat !== undefined || updates.laborCostHourlyRate !== undefined || updates.isPreparationTimeMandatory !== undefined || updates.merchantTypes || updates.hasCuttingTraceability !== undefined || updates.hasOilCollection !== undefined || updates.hasVegetableDisinfection !== undefined || updates.hasWaterSection !== undefined || updates.hasWasteSection !== undefined || updates.blockOutOfStockLots !== undefined || updates.blockOutOfStockGoodsSales !== undefined || updates.goodsLowStockAlertEnabled !== undefined || updates.goodsLowStockThreshold !== undefined || updates.goodsLowStockInApp !== undefined || updates.goodsLowStockEmail !== undefined || updates.holdedApiKey !== undefined || updates.isbueApiKey !== undefined || updates.stelorderApiKey !== undefined || updates.invoicingProvider !== undefined || updates.deliveryNotePrefix !== undefined || updates.nextDeliveryNoteNumber !== undefined) {
+        if (updates.currency || updates.lotFormat !== undefined || updates.laborCostHourlyRate !== undefined || updates.isPreparationTimeMandatory !== undefined || updates.merchantTypes || updates.hasCuttingTraceability !== undefined || updates.hasOilCollection !== undefined || updates.hasVegetableDisinfection !== undefined || updates.hasElaborationPackaging !== undefined || updates.hasWaterSection !== undefined || updates.hasWasteSection !== undefined || updates.blockOutOfStockLots !== undefined || updates.blockOutOfStockGoodsSales !== undefined || updates.goodsLowStockAlertEnabled !== undefined || updates.goodsLowStockThreshold !== undefined || updates.goodsLowStockInApp !== undefined || updates.goodsLowStockEmail !== undefined || updates.holdedApiKey !== undefined || updates.isbueApiKey !== undefined || updates.stelorderApiKey !== undefined || updates.invoicingProvider !== undefined || updates.deliveryNotePrefix !== undefined || updates.nextDeliveryNoteNumber !== undefined) {
           alert(t('business_config.save_success'));
         }
         return true;
@@ -9342,6 +9350,53 @@ export default function ClientDashboard() {
                                   </button>
                                 )}
                               </div>
+                              {profile?.hasElaborationPackaging && (
+                                <div style={{ marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleOpenPackagingModal(el);
+                                    }}
+                                    style={{
+                                      background: (el.packagings && el.packagings.length > 0) ? '#f0fdf4' : '#f8fafc',
+                                      border: (el.packagings && el.packagings.length > 0) ? '1px solid #86efac' : '1px dashed #94a3b8',
+                                      color: (el.packagings && el.packagings.length > 0) ? '#15803d' : '#475569',
+                                      padding: '0.2rem 0.5rem',
+                                      borderRadius: '0.375rem',
+                                      fontSize: '0.75rem',
+                                      fontWeight: '600',
+                                      cursor: 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.3rem',
+                                      transition: 'all 0.15s ease'
+                                    }}
+                                    onMouseOver={(e) => { e.currentTarget.style.borderColor = 'var(--corp-green)'; e.currentTarget.style.color = 'var(--corp-green)'; }}
+                                    onMouseOut={(e) => {
+                                      const hasPkg = el.packagings && el.packagings.length > 0;
+                                      e.currentTarget.style.borderColor = hasPkg ? '#86efac' : '#94a3b8';
+                                      e.currentTarget.style.color = hasPkg ? '#15803d' : '#475569';
+                                    }}
+                                  >
+                                    <Package size={12} />
+                                    <span>{t('elaboration_packaging.btn_package') || "Envasar"}</span>
+                                    {el.packagings && el.packagings.length > 0 && (
+                                      <span style={{
+                                        background: '#16a34a',
+                                        color: 'white',
+                                        borderRadius: '9999px',
+                                        padding: '0 0.35rem',
+                                        fontSize: '0.68rem',
+                                        fontWeight: '800',
+                                        lineHeight: '1.35'
+                                      }}>
+                                        {el.packagings.length}
+                                      </span>
+                                    )}
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </td>
                           <td style={{ padding: '1.5rem 2rem', minWidth: '220px' }}>
@@ -9873,6 +9928,47 @@ export default function ClientDashboard() {
                               </button>
                             )}
                           </div>
+                          {profile?.hasElaborationPackaging && (
+                            <div style={{ marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenPackagingModal(el);
+                                }}
+                                style={{
+                                  background: (el.packagings && el.packagings.length > 0) ? '#f0fdf4' : '#f8fafc',
+                                  border: (el.packagings && el.packagings.length > 0) ? '1px solid #86efac' : '1px dashed #94a3b8',
+                                  color: (el.packagings && el.packagings.length > 0) ? '#15803d' : '#475569',
+                                  padding: '0.2rem 0.5rem',
+                                  borderRadius: '0.375rem',
+                                  fontSize: '0.75rem',
+                                  fontWeight: '600',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.3rem',
+                                  transition: 'all 0.15s ease'
+                                }}
+                              >
+                                <Package size={12} />
+                                <span>{t('elaboration_packaging.btn_package') || "Envasar"}</span>
+                                {el.packagings && el.packagings.length > 0 && (
+                                  <span style={{
+                                    background: '#16a34a',
+                                    color: 'white',
+                                    borderRadius: '9999px',
+                                    padding: '0 0.35rem',
+                                    fontSize: '0.68rem',
+                                    fontWeight: '800',
+                                    lineHeight: '1.35'
+                                  }}>
+                                    {el.packagings.length}
+                                  </span>
+                                )}
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         {/* Botones de acción uniformes */}
@@ -13262,6 +13358,47 @@ export default function ClientDashboard() {
                                   </button>
                                 )}
                               </div>
+                              {profile?.hasElaborationPackaging && (
+                                <div style={{ marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleOpenPackagingModal(elab);
+                                    }}
+                                    style={{
+                                      background: (elab.packagings && elab.packagings.length > 0) ? '#f0fdf4' : '#f8fafc',
+                                      border: (elab.packagings && elab.packagings.length > 0) ? '1px solid #86efac' : '1px dashed #94a3b8',
+                                      color: (elab.packagings && elab.packagings.length > 0) ? '#15803d' : '#475569',
+                                      padding: '0.2rem 0.5rem',
+                                      borderRadius: '0.375rem',
+                                      fontSize: '0.75rem',
+                                      fontWeight: '600',
+                                      cursor: 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.3rem',
+                                      transition: 'all 0.15s ease'
+                                    }}
+                                  >
+                                    <Package size={12} />
+                                    <span>{t('elaboration_packaging.btn_package') || "Envasar"}</span>
+                                    {elab.packagings && elab.packagings.length > 0 && (
+                                      <span style={{
+                                        background: '#16a34a',
+                                        color: 'white',
+                                        borderRadius: '9999px',
+                                        padding: '0 0.35rem',
+                                        fontSize: '0.68rem',
+                                        fontWeight: '800',
+                                        lineHeight: '1.35'
+                                      }}>
+                                        {elab.packagings.length}
+                                      </span>
+                                    )}
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </td>
                           {session?.user?.role !== "WORKER" && (() => {
@@ -13762,6 +13899,19 @@ export default function ClientDashboard() {
             setIsManageWarehousesModalOpen(true);
           }}
           onAssigned={() => {
+            fetchElaborations();
+          }}
+        />
+      )}
+
+      {isPackagingModalOpen && elaborationForPackaging && (
+        <ElaborationPackagingModal
+          elaboration={elaborationForPackaging}
+          onClose={() => {
+            setIsPackagingModalOpen(false);
+            setElaborationForPackaging(null);
+          }}
+          onUpdated={() => {
             fetchElaborations();
           }}
         />
@@ -16662,6 +16812,7 @@ function BusinessConfigView({ profile, chambers = [], onUpdate, onProfileRefresh
   const [hasCuttingTraceability, setHasCuttingTraceability] = useState(profile?.hasCuttingTraceability || false);
   const [hasOilCollection, setHasOilCollection] = useState(profile?.hasOilCollection || false);
   const [hasVegetableDisinfection, setHasVegetableDisinfection] = useState(profile?.hasVegetableDisinfection || false);
+  const [hasElaborationPackaging, setHasElaborationPackaging] = useState(profile?.hasElaborationPackaging || false);
   const [hasWaterSection, setHasWaterSection] = useState(profile?.hasWaterSection !== false);
   const [hasWasteSection, setHasWasteSection] = useState(profile?.hasWasteSection !== false);
   const [blockOutOfStockLots, setBlockOutOfStockLots] = useState(profile?.blockOutOfStockLots || false);
@@ -16751,6 +16902,7 @@ function BusinessConfigView({ profile, chambers = [], onUpdate, onProfileRefresh
       setHasCuttingTraceability(profile.hasCuttingTraceability || false);
       setHasOilCollection(profile.hasOilCollection || false);
       setHasVegetableDisinfection(profile.hasVegetableDisinfection || false);
+      setHasElaborationPackaging(profile.hasElaborationPackaging || false);
       setHasWaterSection(profile.hasWaterSection !== false);
       setHasWasteSection(profile.hasWasteSection !== false);
       setBlockOutOfStockLots(profile.blockOutOfStockLots || false);
@@ -17016,6 +17168,7 @@ function BusinessConfigView({ profile, chambers = [], onUpdate, onProfileRefresh
       hasCuttingTraceability,
       hasOilCollection,
       hasVegetableDisinfection,
+      hasElaborationPackaging,
       hasWaterSection,
       hasWasteSection,
       blockOutOfStockLots,
@@ -17173,9 +17326,9 @@ function BusinessConfigView({ profile, chambers = [], onUpdate, onProfileRefresh
       description: t('business_config.additional_sections_desc') || "Configura qué secciones opcionales deseas mostrar en tu menú principal.",
       icon: <Layers size={24} />,
       badge: {
-        text: `${[hasWaterSection, hasWasteSection, hasCuttingTraceability, hasOilCollection, hasVegetableDisinfection].filter(Boolean).length} ${t('business_config.active_count_badge') || 'activas'}`,
-        bg: [hasWaterSection, hasWasteSection, hasCuttingTraceability, hasOilCollection, hasVegetableDisinfection].some(Boolean) ? 'rgba(34, 197, 94, 0.1)' : 'rgba(100, 116, 139, 0.1)',
-        color: [hasWaterSection, hasWasteSection, hasCuttingTraceability, hasOilCollection, hasVegetableDisinfection].some(Boolean) ? '#16a34a' : '#64748b'
+        text: `${[hasWaterSection, hasWasteSection, hasCuttingTraceability, hasOilCollection, hasVegetableDisinfection, hasElaborationPackaging].filter(Boolean).length} ${t('business_config.active_count_badge') || 'activas'}`,
+        bg: [hasWaterSection, hasWasteSection, hasCuttingTraceability, hasOilCollection, hasVegetableDisinfection, hasElaborationPackaging].some(Boolean) ? 'rgba(34, 197, 94, 0.1)' : 'rgba(100, 116, 139, 0.1)',
+        color: [hasWaterSection, hasWasteSection, hasCuttingTraceability, hasOilCollection, hasVegetableDisinfection, hasElaborationPackaging].some(Boolean) ? '#16a34a' : '#64748b'
       }
     },
     {
@@ -17860,6 +18013,22 @@ function BusinessConfigView({ profile, chambers = [], onUpdate, onProfileRefresh
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Salad size={18} color="var(--corp-green)" />
                 <span style={{ fontSize: '0.95rem', fontWeight: '600', color: 'var(--text-main)' }}>{t('business_config.vegetable_disinfection_enable') || "Activar desinfección de vegetales"}</span>
+              </div>
+            </label>
+
+            <label className="switch-container" style={{ display: 'flex', alignItems: 'center', gap: '1rem', cursor: 'pointer', padding: '1rem', background: '#f8fafc', borderRadius: '1rem', border: '1px solid var(--border)' }}>
+              <div style={{ position: 'relative', width: '48px', height: '24px', background: hasElaborationPackaging ? 'var(--corp-green)' : '#cbd5e1', borderRadius: '12px', transition: 'background 0.3s' }}>
+                <div style={{ position: 'absolute', left: hasElaborationPackaging ? '26px' : '2px', top: '2px', width: '20px', height: '20px', background: 'white', borderRadius: '50%', transition: 'left 0.3s' }} />
+              </div>
+              <input 
+                type="checkbox" 
+                style={{ display: 'none' }}
+                checked={hasElaborationPackaging} 
+                onChange={(e) => setHasElaborationPackaging(e.target.checked)} 
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Package size={18} color="var(--corp-green)" />
+                <span style={{ fontSize: '0.95rem', fontWeight: '600', color: 'var(--text-main)' }}>{t('business_config.elaboration_packaging_enable') || "Envasado de elaboraciones"}</span>
               </div>
             </label>
           </div>

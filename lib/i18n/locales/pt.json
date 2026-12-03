@@ -383,7 +383,8 @@
     "delivery_note_reset_prefix": "Restaurar prefixo (ALB-)",
     "task_alerts_title": "Configurar alertas e calendário de tarefas",
     "task_alerts_desc": "Defina alertas e frequências periódicas para o registo de tarefas e controlos sanitários.",
-    "alerts_badge": "alertas"
+    "alerts_badge": "alertas",
+    "elaboration_packaging_enable": "Embalamento de elaborações"
   },
   "dashboard": {
     "welcome": "Olá",
@@ -2734,5 +2735,32 @@
     "health_registry_desc": "Indique o número de registo sanitário da sua empresa para incluí-lo na etiqueta de vitrina.",
     "health_registry_placeholder": "ex: PT 12345 ou registo sanitário...",
     "element_expiration_date": "Data de validade"
+  },
+  "elaboration_packaging": {
+    "btn_package": "Embalar",
+    "modal_title": "Embalamento de elaboração",
+    "total_produced_label": "Quantidade elaborada",
+    "total_packaged_label": "Total embalado",
+    "remaining_label": "Falta embalar",
+    "not_specified": "Não especificada",
+    "default_unit": "un",
+    "units_short": "un",
+    "units_label_inline": "un",
+    "exceeded_warning": "Excede a quantidade elaborada",
+    "completed_badge": "Tudo embalado",
+    "new_packaging_btn": "Criar novo embalamento",
+    "new_packaging_title": "Novo embalamento",
+    "form_help_example": "Indique o peso por unidade e o número de unidades embaladas. Por exemplo, se a unidade de medida for kg e fizer 30 unidades de 1 kg, coloque 1 em «Peso por unidade» e 30 em «Unidades embaladas».",
+    "weight_per_unit_label": "Peso por unidade",
+    "weight_per_unit_placeholder": "Ex: 1",
+    "units_packaged_label": "Unidades embaladas",
+    "units_packaged_placeholder": "Ex: 30",
+    "record_total_preview": "Total deste embalamento",
+    "save_btn": "Guardar embalamento",
+    "records_list_title": "Embalamentos realizados",
+    "empty_state": "Ainda não foi registado nenhum embalamento para esta elaboração.",
+    "invalid_weight": "O peso por unidade deve ser um número maior que 0.",
+    "invalid_units": "As unidades embaladas devem ser um número inteiro maior que 0.",
+    "confirm_delete": "Tem a certeza de que pretende eliminar este registo de embalamento?"
   }
 }
