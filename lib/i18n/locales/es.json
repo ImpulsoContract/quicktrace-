@@ -56,7 +56,8 @@
     "days": "días",
     "page": "Página",
     "not_applicable": "N/A",
-    "saved": "Guardado"
+    "saved": "Guardado",
+    "clear": "Limpiar"
   },
   "profile": {
     "title": "Perfil",
@@ -1096,7 +1097,10 @@
     "remove_lot": "Quitar este lote",
     "lot_extra_placeholder": "Número de lote adicional...",
     "product_label_btn": "Imprimir etiqueta de producto",
-    "vitrina_label_btn": "Imprimir etiqueta de vitrina"
+    "vitrina_label_btn": "Imprimir etiqueta de vitrina",
+    "own_elab_recent_lotes": "Elaboración propia",
+    "no_linked_elaborations_yet": "Aún no hay elaboraciones recientes de \"{recipe}\".",
+    "cost_from_own_elaboration": "Coste de elaboración propia"
   },
   "goods_receipt_form": {
     "product": "Producto",
@@ -2098,7 +2102,15 @@
     "recipe_price_label": "Precio de venta en carta",
     "price_clarification_text": "Este precio solo es para la carta de productos que puedes generar en PDF.",
     "vat_rate_label": "Tipo de IVA",
-    "vat_rate_help": "Este tipo de IVA se precargará automáticamente al registrar una elaboración de esta receta."
+    "vat_rate_help": "Este tipo de IVA se precargará automáticamente al registrar una elaboración de esta receta.",
+    "own_elaboration_lbl": "Es una elaboración propia",
+    "own_elaboration_tooltip": "Marca esta casilla si este ingrediente corresponde a otra elaboración propia (por ejemplo, «Longanizas» dentro de la receta «Longanizas con tomate»). Al elaborar esta receta se tomarán automáticamente los lotes recientes y el precio de coste por unidad de la elaboración enlazada.",
+    "linked_recipe_select_label": "Receta de elaboración propia enlazada",
+    "linked_recipe_help": "Al crear una elaboración de esta receta, se propondrán automáticamente los números de lote más recientes y el precio de coste por unidad de las elaboraciones de la receta seleccionada.",
+    "select_linked_recipe_placeholder": "Seleccionar receta de elaboración propia...",
+    "search_linked_recipe_placeholder": "Buscar receta...",
+    "no_other_recipes_available": "No hay otras recetas creadas todavía.",
+    "missing_linked_recipe_error": "Por favor, selecciona la receta de elaboración propia para el ingrediente \"{name}\"."
   },
   "oil_collection": {
     "title": "Retirada de aceites de fritura",

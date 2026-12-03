@@ -56,7 +56,8 @@
     "days": "days",
     "page": "Page",
     "not_applicable": "N/A",
-    "saved": "Saved"
+    "saved": "Saved",
+    "clear": "Clear"
   },
   "profile": {
     "title": "Profile",
@@ -1096,7 +1097,10 @@
     "remove_lot": "Remove this lot",
     "lot_extra_placeholder": "Additional lot number...",
     "product_label_btn": "Print product label",
-    "vitrina_label_btn": "Print showcase label"
+    "vitrina_label_btn": "Print showcase label",
+    "own_elab_recent_lotes": "Own elaboration",
+    "no_linked_elaborations_yet": "There are no recent elaborations of \"{recipe}\" yet.",
+    "cost_from_own_elaboration": "Cost from own elaboration"
   },
   "goods_receipt_form": {
     "product": "Product",
@@ -2098,7 +2102,15 @@
     "recipe_price_label": "Menu sale price",
     "price_clarification_text": "This price is only for the product menu that you can generate in PDF.",
     "vat_rate_label": "VAT Rate",
-    "vat_rate_help": "This VAT rate will be automatically preloaded when registering an elaboration of this recipe."
+    "vat_rate_help": "This VAT rate will be automatically preloaded when registering an elaboration of this recipe.",
+    "own_elaboration_lbl": "Own elaboration",
+    "own_elaboration_tooltip": "Check this box if this ingredient comes from another of your own elaborations (for example, \"Sausages\" inside the recipe \"Sausages with tomato\"). When creating an elaboration of this recipe, the most recent lot numbers and unit cost price of the linked elaboration will be used automatically.",
+    "linked_recipe_select_label": "Linked own elaboration recipe",
+    "linked_recipe_help": "When creating an elaboration of this recipe, the most recent lot numbers and unit cost price from elaborations of the selected recipe will be automatically suggested.",
+    "select_linked_recipe_placeholder": "Select own elaboration recipe...",
+    "search_linked_recipe_placeholder": "Search recipe...",
+    "no_other_recipes_available": "No other recipes created yet.",
+    "missing_linked_recipe_error": "Please select the linked own elaboration recipe for the ingredient \"{name}\"."
   },
   "oil_collection": {
     "title": "Frying oil collection",

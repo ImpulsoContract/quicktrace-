@@ -25,6 +25,9 @@ export async function GET() {
       where: { clientProfileId: profileId },
       include: { 
         ingredients: {
+          include: {
+            linkedRecipe: { select: { id: true, name: true } }
+          },
           orderBy: [
             { order: 'asc' },
             { id: 'asc' }

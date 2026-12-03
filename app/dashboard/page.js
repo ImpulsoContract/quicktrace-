@@ -39,6 +39,7 @@ import ManageWarehousesModal from "@/components/ManageWarehousesModal";
 import AssignWarehouseModal from "@/components/AssignWarehouseModal";
 import ElaborationPackagingModal from "@/components/ElaborationPackagingModal";
 import PackagingComponentsManager from "@/components/PackagingComponentsManager";
+import SearchableRecipeSelect from "@/components/SearchableRecipeSelect";
 import SelectWarehousesPdfModal from "@/components/SelectWarehousesPdfModal";
 import LinkGoodsIngredientModal from "@/components/LinkGoodsIngredientModal";
 import AssignLotWarehouseModal from "@/components/AssignLotWarehouseModal";
@@ -858,7 +859,7 @@ export default function ClientDashboard() {
   const [editingRecipe, setEditingRecipe] = useState(null);
   const [recipeForm, setRecipeForm] = useState({ 
     name: "", 
-    ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "" }],
+    ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "", isOwnElaboration: false, linkedRecipeId: null }],
     expiryDays: 0,
     expiryType: "EXPIRATION",
     price: "",
@@ -1339,7 +1340,9 @@ export default function ClientDashboard() {
         expandedText: ing.expandedText || "",
         sellAsGood: !!ing.sellAsGood,
         goodsSalePrice: ing.goodsSalePrice !== undefined ? ing.goodsSalePrice : "",
-        goodsBarcode: ing.goodsBarcode || ""
+        goodsBarcode: ing.goodsBarcode || "",
+        isOwnElaboration: !!ing.isOwnElaboration,
+        linkedRecipeId: ing.linkedRecipeId || null
       })),
       expiryDays: recipe.expiryDays || 0,
       expiryType: recipe.expiryType || "EXPIRATION",
@@ -1406,6 +1409,16 @@ export default function ClientDashboard() {
 
   const handleSubmitRecipe = async (e) => {
     e.preventDefault();
+    const missingLinked = (recipeForm.ingredients || []).find(
+      (ing) => ing.isOwnElaboration && !ing.linkedRecipeId
+    );
+    if (missingLinked) {
+      alert(
+        (t('recipes.missing_linked_recipe_error') || "Por favor, selecciona la receta de elaboración propia para el ingrediente \"{name}\".")
+          .replace('{name}', missingLinked.name || '')
+      );
+      return;
+    }
     setLoading(true);
     try {
       const url = editingRecipe 
@@ -1437,7 +1450,7 @@ export default function ClientDashboard() {
   const addIngredient = () => {
     setRecipeForm({
       ...recipeForm,
-      ingredients: [...recipeForm.ingredients, { name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "" }]
+      ingredients: [...recipeForm.ingredients, { name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "", isOwnElaboration: false, linkedRecipeId: null }]
     });
   };
 
@@ -2479,12 +2492,20 @@ export default function ClientDashboard() {
     // Inicializar formulario con valores por defecto buscando en la lista local cargada
     const initialIngredientes = {};
     sortedRecipeIngredients.forEach(ing => {
-      const matchingReceipt = goodsReceipts.find(receipt => 
-        receipt.lote && 
-        receipt.relatedIngredients && 
-        receipt.relatedIngredients.some(ri => ri.trim().toLowerCase() === ing.name.trim().toLowerCase())
-      );
-      const defaultLote = matchingReceipt ? matchingReceipt.lote : "";
+      let defaultLote = "";
+      if (ing.isOwnElaboration && ing.linkedRecipeId) {
+        const latestLinked = (elaborations || []).find(
+          el => Number(el.recipeId || el.recipe?.id) === Number(ing.linkedRecipeId)
+        );
+        defaultLote = latestLinked?.name || "";
+      } else {
+        const matchingReceipt = goodsReceipts.find(receipt => 
+          receipt.lote && 
+          receipt.relatedIngredients && 
+          receipt.relatedIngredients.some(ri => ri.trim().toLowerCase() === ing.name.trim().toLowerCase())
+        );
+        defaultLote = matchingReceipt ? matchingReceipt.lote : "";
+      }
       initialIngredientes[ing.id] = { lote: defaultLote, cantidad: ing.amount, extraLots: [] };
     });
 
@@ -2549,6 +2570,7 @@ export default function ClientDashboard() {
           const updatedIngredientes = { ...prev.ingredientes };
           let changed = false;
           recipe.ingredients.forEach(ing => {
+            if (ing.isOwnElaboration && ing.linkedRecipeId) return;
             const normalizedName = ing.name.trim().toLowerCase();
             const fetchedLote = lastLotesMap[normalizedName];
             if (fetchedLote && updatedIngredientes[ing.id] && updatedIngredientes[ing.id].lote !== fetchedLote) {
@@ -2572,13 +2594,34 @@ export default function ClientDashboard() {
       console.error("Error fetching last lotes from goods receipts:", e);
     }
 
-    // Fetch suggested lotes (last 3 from goods and last 3 from elaborations)
+    // Fetch suggested lotes (last 3 from goods, last 3 from elaborations, and linked own elaborations)
     try {
       const resLotes = await fetch(`/api/client/ingredient-lotes?recipeId=${recipe.id}&v=2`);
       if (resLotes.ok) {
         const jsonLotes = await resLotes.json();
         if (jsonLotes.data) {
           setSuggestedLotes(jsonLotes.data);
+          // Auto-fill most recent elaboration lot for own-elaboration linked ingredients
+          const linkedIngs = (recipe.ingredients || []).filter(i => i.isOwnElaboration && i.linkedRecipeId);
+          if (linkedIngs.length > 0) {
+            setElaboracionForm(prev => {
+              if (prev.recipeId !== recipe.id) return prev;
+              const updatedIngredientes = { ...prev.ingredientes };
+              let changed = false;
+              linkedIngs.forEach(ing => {
+                const entry = jsonLotes.data[`__ing_${ing.id}`] || jsonLotes.data[(ing.name || '').trim().toLowerCase()];
+                const latestLinkedLot = entry?.linkedElaborations?.[0]?.lote;
+                if (latestLinkedLot && updatedIngredientes[ing.id] && !updatedIngredientes[ing.id].lote) {
+                  updatedIngredientes[ing.id] = {
+                    ...updatedIngredientes[ing.id],
+                    lote: latestLinkedLot
+                  };
+                  changed = true;
+                }
+              });
+              return changed ? { ...prev, ingredientes: updatedIngredientes } : prev;
+            });
+          }
         }
       }
     } catch (e) {
@@ -5144,6 +5187,7 @@ export default function ClientDashboard() {
 
       if (profile?.blockOutOfStockLots && !profile?.isSimpleVersion) {
         for (const ing of (selectedRecipe?.ingredients || [])) {
+          if (ing.isOwnElaboration && ing.linkedRecipeId) continue;
           const currentData = elaboracionForm.ingredientes[ing.id];
           if (!currentData) continue;
 
@@ -5233,6 +5277,80 @@ export default function ClientDashboard() {
     }
   };
 
+  const getIngredientSuggestions = (ing) => {
+    if (!ing) return { goods: [], elaborations: [] };
+    if (ing.id && suggestedLotes[`__ing_${ing.id}`]) {
+      return suggestedLotes[`__ing_${ing.id}`];
+    }
+    const normName = ing.name ? ing.name.trim().toLowerCase() : "";
+    return suggestedLotes[normName] || { goods: [], elaborations: [] };
+  };
+
+  const getIngredientCostInfo = (ing, currentData) => {
+    const primaryQtyVal = currentData?.cantidad !== undefined && currentData?.cantidad !== ""
+      ? currentData.cantidad
+      : (ing.amount || "0");
+    const primaryQty = parseFloat(String(primaryQtyVal).replace(',', '.')) || 0;
+    const extraLots = Array.isArray(currentData?.extraLots) ? currentData.extraLots : [];
+    let totalIngQty = primaryQty;
+    extraLots.forEach(ex => {
+      totalIngQty += parseFloat(String(ex.cantidad || 0).replace(',', '.')) || 0;
+    });
+
+    if (ing.isOwnElaboration && ing.linkedRecipeId) {
+      const suggestions = getIngredientSuggestions(ing);
+      const linkedElabs = Array.isArray(suggestions.linkedElaborations)
+        ? suggestions.linkedElaborations
+        : (Array.isArray(suggestions.elaborations) ? suggestions.elaborations : []);
+      const defaultUnitCost = Number(suggestions.defaultCostPerUnit) || 0;
+
+      const findElabCost = (lotStr) => {
+        const cleanLot = (lotStr || "").trim().toLowerCase();
+        if (cleanLot) {
+          const matched = linkedElabs.find(e => (e.lote || "").trim().toLowerCase() === cleanLot);
+          if (matched && typeof matched.costPerUnit === "number") {
+            return matched.costPerUnit;
+          }
+        }
+        return defaultUnitCost;
+      };
+
+      const primaryUnitCost = findElabCost(currentData?.lote);
+      let totalCost = primaryQty * primaryUnitCost;
+      extraLots.forEach(ex => {
+        const exQty = parseFloat(String(ex.cantidad || 0).replace(',', '.')) || 0;
+        totalCost += exQty * findElabCost(ex.lote);
+      });
+
+      const effectiveUnitCost = totalIngQty > 0 ? (totalCost / totalIngQty) : primaryUnitCost;
+      return {
+        unitCost: effectiveUnitCost,
+        totalCost,
+        totalIngQty,
+        isOwnElaboration: true,
+        linkedRecipeName: suggestions.linkedRecipeName || ing.linkedRecipe?.name || "",
+        hasLinkedElabs: linkedElabs.length > 0
+      };
+    }
+
+    const normIngName = (ing.name || '').trim().toLowerCase();
+    const normIngUnit = (ing.unit || '').trim().toLowerCase();
+    const priceObj = (ingredientPrices || []).find(p =>
+      (p.name || '').trim().toLowerCase() === normIngName &&
+      (p.unit || '').trim().toLowerCase() === normIngUnit
+    ) || (ingredientPrices || []).find(p => (p.name || '').trim().toLowerCase() === normIngName);
+
+    const unitCost = priceObj && priceObj.price !== undefined ? parseFloat(priceObj.price) || 0 : 0;
+    return {
+      unitCost,
+      totalCost: unitCost * totalIngQty,
+      totalIngQty,
+      isOwnElaboration: false,
+      linkedRecipeName: "",
+      hasLinkedElabs: false
+    };
+  };
+
   const handleAutoFillLotes = async () => {
     setLoading(true);
     try {
@@ -5244,7 +5362,17 @@ export default function ClientDashboard() {
         let count = 0;
         
         selectedRecipe.ingredients.forEach(ing => {
-          if (lastLotesMap[ing.name]) {
+          if (ing.isOwnElaboration && ing.linkedRecipeId) {
+            const suggestions = getIngredientSuggestions(ing);
+            const latestLinkedLot = suggestions?.linkedElaborations?.[0]?.lote;
+            if (latestLinkedLot) {
+              updatedIngredientes[ing.id] = {
+                ...updatedIngredientes[ing.id],
+                lote: latestLinkedLot
+              };
+              count++;
+            }
+          } else if (lastLotesMap[ing.name]) {
             updatedIngredientes[ing.id] = {
               ...updatedIngredientes[ing.id],
               lote: lastLotesMap[ing.name]
@@ -7629,15 +7757,25 @@ export default function ClientDashboard() {
                               </div>
                             )}
                             {(() => {
-                              const normName = ing.name ? ing.name.trim().toLowerCase() : "";
-                              const suggestions = suggestedLotes[normName] || { goods: [], elaborations: [] };
+                              const suggestions = getIngredientSuggestions(ing);
                               const goodsLotes = suggestions.goods || [];
                               const elabLotes = suggestions.elaborations || [];
-                              if ((goodsLotes.length === 0 && elabLotes.length === 0) || isReadOnlyElab) return null;
+                              const isOwnElab = !!(ing.isOwnElaboration && ing.linkedRecipeId);
+                              const linkedRecipeLabel = suggestions.linkedRecipeName || ing.linkedRecipe?.name || "";
+                              const currencySymbol = ALL_CURRENCIES.find(c => c.code === (profile?.currency || "EUR"))?.symbol || "€";
+                              if ((!isOwnElab && goodsLotes.length === 0 && elabLotes.length === 0) || isReadOnlyElab) return null;
 
                               return (
                                 <div style={{ marginTop: '0.45rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                                  {goodsLotes.length > 0 && (
+                                  {isOwnElab && elabLotes.length === 0 && (
+                                    <div style={{ fontSize: '0.72rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '0.375rem', padding: '0.25rem 0.5rem' }}>
+                                      <ChefHat size={12} style={{ color: 'var(--corp-green)' }} />
+                                      <span>
+                                        {(t('traceability_form.no_linked_elaborations_yet') || "Aún no hay elaboraciones recientes de \"{recipe}\".").replace('{recipe}', linkedRecipeLabel || ing.name)}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {!isOwnElab && goodsLotes.length > 0 && (
                                     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', fontSize: '0.72rem' }}>
                                       <span style={{ color: 'var(--text-muted)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                                         <Truck size={12} style={{ color: '#0284c7' }} />
@@ -7760,18 +7898,26 @@ export default function ClientDashboard() {
                                   )}
                                   {elabLotes.length > 0 && (
                                     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', fontSize: '0.72rem' }}>
-                                      <span style={{ color: 'var(--text-muted)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                                      <span style={{ color: isOwnElab ? 'var(--corp-green)' : 'var(--text-muted)', fontWeight: isOwnElab ? '700' : '600', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                                         <ChefHat size={12} style={{ color: 'var(--corp-green)' }} />
-                                        <span>{t('traceability_form.recent_elab_lotes') || "Elaboraciones"}:</span>
+                                        <span>
+                                          {isOwnElab
+                                            ? `${t('traceability_form.own_elab_recent_lotes') || "Elaboración propia"}${linkedRecipeLabel ? ` (${linkedRecipeLabel})` : ""}:`
+                                            : `${t('traceability_form.recent_elab_lotes') || "Elaboraciones"}:`}
+                                        </span>
                                       </span>
-                                      {elabLotes.slice(0, 3).map((item, lIdx) => {
+                                      {elabLotes.slice(0, isOwnElab ? 5 : 3).map((item, lIdx) => {
                                         const lot = getLotString(item);
                                         const recipeName = typeof item === 'object' && item !== null ? String(item.recipeName || "") : "";
                                         const dateStr = typeof item === 'object' && item !== null ? formatLoteDate(item.date) : "";
+                                        const itemUnitCost = typeof item === 'object' && item !== null && typeof item.costPerUnit === 'number' ? item.costPerUnit : 0;
+                                        const itemQtyUnit = typeof item === 'object' && item !== null ? (item.quantityUnit || ing.unit || "") : (ing.unit || "");
                                         const isSelected = elaboracionForm.ingredientes[ing.id]?.lote === lot;
 
                                         let extraInfo = "";
-                                        if (recipeName && dateStr) {
+                                        if (isOwnElab) {
+                                          if (dateStr) extraInfo = `(${dateStr})`;
+                                        } else if (recipeName && dateStr) {
                                           extraInfo = `(${recipeName} - ${dateStr})`;
                                         } else if (recipeName) {
                                           extraInfo = `(${recipeName})`;
@@ -7807,6 +7953,18 @@ export default function ClientDashboard() {
                                                 {extraInfo}
                                               </span>
                                             )}
+                                            {isOwnElab && itemUnitCost > 0 && session?.user?.role !== "WORKER" && !profile?.isSimpleVersion && (
+                                              <span style={{
+                                                background: '#dcfce7',
+                                                color: '#166534',
+                                                padding: '0.05rem 0.3rem',
+                                                borderRadius: '3px',
+                                                fontSize: '0.65rem',
+                                                fontWeight: '700'
+                                              }}>
+                                                {itemUnitCost.toFixed(2)} {currencySymbol}{itemQtyUnit ? `/${itemQtyUnit}` : ''}
+                                              </span>
+                                            )}
                                           </button>
                                         );
                                       })}
@@ -7831,39 +7989,31 @@ export default function ClientDashboard() {
                               disabled={isReadOnlyElab}
                             />
                             {session?.user?.role !== "WORKER" && !profile?.isSimpleVersion && (() => {
-                              const normIngName = (ing.name || '').trim().toLowerCase();
-                              const normIngUnit = (ing.unit || '').trim().toLowerCase();
-                              const priceObj = (ingredientPrices || []).find(p => 
-                                (p.name || '').trim().toLowerCase() === normIngName && 
-                                (p.unit || '').trim().toLowerCase() === normIngUnit
-                              ) || (ingredientPrices || []).find(p => (p.name || '').trim().toLowerCase() === normIngName);
-                              
-                              const unitCost = priceObj && priceObj.price !== undefined ? parseFloat(priceObj.price) || 0 : 0;
-                              const currentData = elaboracionForm.ingredientes[ing.id];
-                              const primaryQtyVal = currentData?.cantidad !== undefined && currentData?.cantidad !== "" 
-                                ? currentData?.cantidad 
-                                : (ing.amount || "0");
-                              let totalIngQty = parseFloat(String(primaryQtyVal).replace(',', '.')) || 0;
-                              if (Array.isArray(currentData?.extraLots)) {
-                                currentData.extraLots.forEach(ex => {
-                                  totalIngQty += parseFloat(String(ex.cantidad || 0).replace(',', '.')) || 0;
-                                });
-                              }
-                              const totalCost = unitCost * totalIngQty;
+                              const costInfo = getIngredientCostInfo(ing, elaboracionForm.ingredientes[ing.id]);
+                              const { unitCost, totalCost, totalIngQty, isOwnElaboration, linkedRecipeName } = costInfo;
                               const currencySymbol = ALL_CURRENCIES.find(c => c.code === (profile?.currency || "EUR"))?.symbol || "€";
 
                               return (
                                 <div style={{ 
                                   marginTop: '0.6rem', 
                                   padding: '0.5rem 0.75rem', 
-                                  background: '#ffffff', 
+                                  background: isOwnElaboration ? '#f0fdf4' : '#ffffff', 
                                   borderRadius: '0.5rem', 
-                                  border: '1px solid #e2e8f0', 
+                                  border: isOwnElaboration ? '1px solid #bbf7d0' : '1px solid #e2e8f0', 
                                   display: 'flex', 
                                   flexDirection: 'column', 
                                   gap: '0.25rem', 
                                   fontSize: '0.8rem' 
                                 }}>
+                                  {isOwnElaboration && (
+                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.72rem', fontWeight: '700', color: 'var(--corp-green)' }}>
+                                      <ChefHat size={12} />
+                                      <span>
+                                        {t('traceability_form.cost_from_own_elaboration') || "Coste de elaboración propia"}
+                                        {linkedRecipeName ? ` (${linkedRecipeName})` : ""}
+                                      </span>
+                                    </div>
+                                  )}
                                   <div style={{ color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                                     <span style={{ color: 'var(--text-muted)' }}>{t('traceability_form.cost_price') || "Precio de coste"}:</span>
                                     <span style={{ fontWeight: '700' }}>{unitCost.toFixed(2)} {currencySymbol}{ing.unit ? ` / ${ing.unit}` : ''}</span>
@@ -7874,7 +8024,7 @@ export default function ClientDashboard() {
                                     <span style={{ color: 'var(--text-muted)' }}>{t('traceability_form.ingredient_cost') || "Coste"}:</span>
                                     <span style={{ fontWeight: '800', color: 'var(--corp-green)' }}>{totalCost.toFixed(2)} {currencySymbol}</span>
                                   </div>
-                                  {!isReadOnlyElab && (
+                                  {!isReadOnlyElab && !isOwnElaboration && (
                                     <div style={{ marginTop: '0.2rem' }}>
                                       <button 
                                         type="button" 
@@ -7956,15 +8106,17 @@ export default function ClientDashboard() {
                                       disabled={isReadOnlyElab}
                                     />
                                     {(() => {
-                                      const normName = ing.name ? ing.name.trim().toLowerCase() : "";
-                                      const suggestions = suggestedLotes[normName] || { goods: [], elaborations: [] };
+                                      const suggestions = getIngredientSuggestions(ing);
                                       const goodsLotes = suggestions.goods || [];
                                       const elabLotes = suggestions.elaborations || [];
+                                      const isOwnElab = !!(ing.isOwnElaboration && ing.linkedRecipeId);
+                                      const linkedRecipeLabel = suggestions.linkedRecipeName || ing.linkedRecipe?.name || "";
+                                      const currencySymbol = ALL_CURRENCIES.find(c => c.code === (profile?.currency || "EUR"))?.symbol || "€";
                                       if ((goodsLotes.length === 0 && elabLotes.length === 0) || isReadOnlyElab) return null;
 
                                       return (
                                         <div style={{ marginTop: '0.45rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                                          {goodsLotes.length > 0 && (
+                                          {!isOwnElab && goodsLotes.length > 0 && (
                                             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', fontSize: '0.72rem' }}>
                                               <span style={{ color: 'var(--text-muted)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                                                 <Truck size={12} style={{ color: '#0284c7' }} />
@@ -8029,12 +8181,19 @@ export default function ClientDashboard() {
                                           )}
                                           {elabLotes.length > 0 && (
                                             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', fontSize: '0.72rem' }}>
-                                              <span style={{ color: 'var(--text-muted)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                                              <span style={{ color: isOwnElab ? 'var(--corp-green)' : 'var(--text-muted)', fontWeight: isOwnElab ? '700' : '600', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                                                 <ChefHat size={12} style={{ color: 'var(--corp-green)' }} />
-                                                <span>{t('traceability_form.recent_elab_lotes') || "Elaboraciones"}:</span>
+                                                <span>
+                                                  {isOwnElab
+                                                    ? `${t('traceability_form.own_elab_recent_lotes') || "Elaboración propia"}${linkedRecipeLabel ? ` (${linkedRecipeLabel})` : ""}:`
+                                                    : `${t('traceability_form.recent_elab_lotes') || "Elaboraciones"}:`}
+                                                </span>
                                               </span>
-                                              {elabLotes.slice(0, 3).map((item, lIdx) => {
+                                              {elabLotes.slice(0, isOwnElab ? 5 : 3).map((item, lIdx) => {
                                                 const lot = getLotString(item);
+                                                const dateStr = typeof item === 'object' && item !== null ? formatLoteDate(item.date) : "";
+                                                const itemUnitCost = typeof item === 'object' && item !== null && typeof item.costPerUnit === 'number' ? item.costPerUnit : 0;
+                                                const itemQtyUnit = typeof item === 'object' && item !== null ? (item.quantityUnit || ing.unit || "") : (ing.unit || "");
                                                 const isSelected = extra.lote === lot;
                                                 return (
                                                   <button
@@ -8049,10 +8208,21 @@ export default function ClientDashboard() {
                                                       padding: '0.15rem 0.45rem',
                                                       fontSize: '0.72rem',
                                                       fontWeight: isSelected ? '700' : '600',
-                                                      cursor: 'pointer'
+                                                      cursor: 'pointer',
+                                                      display: 'inline-flex',
+                                                      alignItems: 'center',
+                                                      gap: '0.25rem'
                                                     }}
                                                   >
-                                                    {lot}
+                                                    <span>{lot}</span>
+                                                    {isOwnElab && dateStr && (
+                                                      <span style={{ fontWeight: '400', opacity: 0.85, fontSize: '0.68rem' }}>({dateStr})</span>
+                                                    )}
+                                                    {isOwnElab && itemUnitCost > 0 && session?.user?.role !== "WORKER" && !profile?.isSimpleVersion && (
+                                                      <span style={{ background: '#dcfce7', color: '#166534', padding: '0.05rem 0.3rem', borderRadius: '3px', fontSize: '0.65rem', fontWeight: '700' }}>
+                                                        {itemUnitCost.toFixed(2)} {currencySymbol}{itemQtyUnit ? `/${itemQtyUnit}` : ''}
+                                                      </span>
+                                                    )}
                                                   </button>
                                                 );
                                               })}
@@ -8116,25 +8286,8 @@ export default function ClientDashboard() {
                   {/* Bloque de coste total de la elaboración */}
                   {session?.user?.role !== "WORKER" && !profile?.isSimpleVersion && (() => {
                     const rawCost = (selectedRecipe.ingredients || []).reduce((sum, ing) => {
-                      const normIngName = (ing.name || '').trim().toLowerCase();
-                      const normIngUnit = (ing.unit || '').trim().toLowerCase();
-                      const priceObj = (ingredientPrices || []).find(p => 
-                        (p.name || '').trim().toLowerCase() === normIngName && 
-                        (p.unit || '').trim().toLowerCase() === normIngUnit
-                      ) || (ingredientPrices || []).find(p => (p.name || '').trim().toLowerCase() === normIngName);
-                      
-                      const unitCost = priceObj && priceObj.price !== undefined ? parseFloat(priceObj.price) || 0 : 0;
-                      const currentData = elaboracionForm.ingredientes[ing.id];
-                      const primaryQtyVal = currentData?.cantidad !== undefined && currentData?.cantidad !== "" 
-                        ? currentData?.cantidad 
-                        : (ing.amount || "0");
-                      let totalIngQty = parseFloat(String(primaryQtyVal).replace(',', '.')) || 0;
-                      if (Array.isArray(currentData?.extraLots)) {
-                        currentData.extraLots.forEach(ex => {
-                          totalIngQty += parseFloat(String(ex.cantidad || 0).replace(',', '.')) || 0;
-                        });
-                      }
-                      return sum + (unitCost * totalIngQty);
+                      const costInfo = getIngredientCostInfo(ing, elaboracionForm.ingredientes[ing.id]);
+                      return sum + costInfo.totalCost;
                     }, 0);
 
                     const prepTimeNum = elaboracionForm.preparationTime 
@@ -12455,7 +12608,7 @@ export default function ClientDashboard() {
                         setEditingRecipe(null);
                         setRecipeForm({ 
                           name: "", 
-                          ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "" }], 
+                          ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "", isOwnElaboration: false, linkedRecipeId: null }], 
                           price: "",
     vatRate: "10",
                           hasBarcode: false, 
@@ -12715,7 +12868,7 @@ export default function ClientDashboard() {
                         setEditingRecipe(null);
                         setRecipeForm({ 
                           name: "", 
-                          ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "" }], 
+                          ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "", isOwnElaboration: false, linkedRecipeId: null }], 
                           price: "",
     vatRate: "10",
                           hasBarcode: false, 
@@ -14094,6 +14247,7 @@ export default function ClientDashboard() {
           setFormData={setRecipeForm}
           loading={loading}
           isEditing={!!editingRecipe}
+          editingRecipeId={editingRecipe?.id || null}
           onAddIngredient={addIngredient}
           onRemoveIngredient={removeIngredient}
           onIngredientChange={handleRecipeIngredientChange}
@@ -14288,7 +14442,7 @@ export default function ClientDashboard() {
             setEditingRecipe(null);
             setRecipeForm({ 
               name: "", 
-              ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "" }], 
+              ingredients: [{ name: "", amount: "", unit: "", loteMandatory: false, quantityMandatory: false, expandItem: false, expandedText: "", sellAsGood: false, goodsSalePrice: "", goodsBarcode: "", isOwnElaboration: false, linkedRecipeId: null }], 
               price: "",
     vatRate: "10",
                           hasBarcode: false, 
@@ -21530,7 +21684,7 @@ function NutritionAiDisclaimerModal({ isOpen, onClose, onAccept }) {
   );
 }
 
-function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, isEditing, onAddIngredient, onRemoveIngredient, onIngredientChange, recipes = [], goodsReceipts = [], profile, onRequireEmailVerification }) {
+function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, isEditing, editingRecipeId = null, onAddIngredient, onRemoveIngredient, onIngredientChange, recipes = [], goodsReceipts = [], profile, onRequireEmailVerification }) {
   const { t } = useI18n();
   const [isAiScanOpen, setIsAiScanOpen] = useState(false);
   const [aiSuccessMsg, setAiSuccessMsg] = useState(null);
@@ -21831,7 +21985,9 @@ function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, 
           loteMandatory: false,
           quantityMandatory: false,
           expandItem: false,
-          expandedText: ""
+          expandedText: "",
+          isOwnElaboration: false,
+          linkedRecipeId: null
         }));
       }
 
@@ -22329,6 +22485,48 @@ function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, 
                               </button>
                             </div>
                           )}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '600', color: 'var(--text-main)' }}>
+                              <input
+                                type="checkbox"
+                                checked={!!ing.isOwnElaboration}
+                                onChange={(e) => {
+                                  const checked = e.target.checked;
+                                  onIngredientChange(idx, 'isOwnElaboration', checked);
+                                  if (!checked) {
+                                    onIngredientChange(idx, 'linkedRecipeId', null);
+                                  }
+                                }}
+                                style={{ accentColor: 'var(--corp-green)' }}
+                              />
+                              {t('recipes.own_elaboration_lbl') || "Es una elaboración propia"}
+                            </label>
+                            <button
+                              type="button"
+                              title={t('recipes.own_elaboration_tooltip') || "Marca esta casilla si este ingrediente es otra elaboración tuya (por ejemplo, 'Longanizas' dentro de la receta 'Longanizas con tomate'). Al elaborar la receta se tomarán automáticamente los lotes recientes y el coste unitario de esa elaboración."}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                alert(t('recipes.own_elaboration_tooltip') || "Marca esta casilla si este ingrediente es otra elaboración tuya (por ejemplo, 'Longanizas' dentro de la receta 'Longanizas con tomate'). Al elaborar la receta se tomarán automáticamente los lotes recientes y el coste unitario de esa elaboración.");
+                              }}
+                              style={{
+                                background: '#e2e8f0',
+                                border: 'none',
+                                color: '#475569',
+                                cursor: 'pointer',
+                                width: '16px',
+                                height: '16px',
+                                borderRadius: '50%',
+                                fontSize: '11px',
+                                fontWeight: 'bold',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: 0
+                              }}
+                            >
+                              ?
+                            </button>
+                          </div>
                         </div>
 
                         <div className="recipe-ing-delete" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
@@ -22338,6 +22536,43 @@ function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, 
                             </button>
                           )}
                         </div>
+
+                        {/* Bloque desplegable para seleccionar la receta propia enlazada */}
+                        {ing.isOwnElaboration && (
+                          <div
+                            style={{
+                              gridColumn: '1 / -1',
+                              width: '100%',
+                              marginTop: '0.5rem',
+                              padding: '0.85rem 1rem',
+                              background: 'rgba(66, 98, 22, 0.06)',
+                              border: '1.5px solid rgba(66, 98, 22, 0.25)',
+                              borderRadius: '0.75rem',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '0.5rem'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', fontWeight: '800', color: 'var(--corp-green)' }}>
+                              <ChefHat size={14} />
+                              <span>{t('recipes.linked_recipe_select_label') || "Receta de elaboración propia enlazada"} <span style={{ color: '#ef4444' }}>*</span></span>
+                            </div>
+                            <SearchableRecipeSelect
+                              recipes={recipes}
+                              value={ing.linkedRecipeId}
+                              excludeRecipeId={editingRecipeId}
+                              onChange={(recipeId, recipeObj) => {
+                                onIngredientChange(idx, 'linkedRecipeId', recipeId);
+                                if (recipeObj && (!ing.name || !ing.name.trim())) {
+                                  onIngredientChange(idx, 'name', recipeObj.name);
+                                }
+                              }}
+                            />
+                            <p style={{ margin: 0, fontSize: '0.73rem', color: '#475569', lineHeight: '1.35' }}>
+                              {t('recipes.linked_recipe_help') || "Al crear una elaboración de esta receta, se propondrán automáticamente los números de lote más recientes y el precio de coste por unidad de las elaboraciones de la receta seleccionada."}
+                            </p>
+                          </div>
+                        )}
 
                         {/* Bloque desplegable de campos de venta como mercancía */}
                         {ing.sellAsGood && !profile?.isSimpleVersion && (

@@ -324,6 +324,8 @@ model Recipe {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  usedAsIngredientIn Ingredient[] @relation("LinkedIngredientRecipe")
+
   @@index([productFamilyId])
 }
 
@@ -343,7 +345,13 @@ model Ingredient {
   expandItem   Boolean @default(false)
   expandedText String?
 
+  isOwnElaboration Boolean @default(false)
+  linkedRecipeId   Int?
+  linkedRecipe     Recipe? @relation("LinkedIngredientRecipe", fields: [linkedRecipeId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
+
+  @@index([linkedRecipeId])
 }
 
 model Elaboration {

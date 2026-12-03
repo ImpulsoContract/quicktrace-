@@ -101,7 +101,9 @@ export async function POST(req, { params }) {
             loteMandatory: ing.loteMandatory,
             quantityMandatory: ing.quantityMandatory,
             expandItem: ing.expandItem,
-            expandedText: ing.expandedText
+            expandedText: ing.expandedText,
+            isOwnElaboration: ing.isOwnElaboration,
+            linkedRecipeId: ing.linkedRecipeId
           }))
         }
       },

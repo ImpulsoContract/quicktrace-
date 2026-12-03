@@ -85,7 +85,9 @@ export async function POST(req) {
             loteMandatory: !!ing.loteMandatory,
             quantityMandatory: !!ing.quantityMandatory,
             expandItem: !!ing.expandItem,
-            expandedText: ing.expandedText || null
+            expandedText: ing.expandedText || null,
+            isOwnElaboration: !!ing.isOwnElaboration && !!ing.linkedRecipeId,
+            linkedRecipeId: ing.isOwnElaboration && ing.linkedRecipeId ? parseInt(ing.linkedRecipeId, 10) : null
           }))
         }
       },

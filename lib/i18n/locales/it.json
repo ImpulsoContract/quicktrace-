@@ -56,7 +56,8 @@
     "days": "giorni",
     "page": "Pagina",
     "not_applicable": "N/D",
-    "saved": "Salvato"
+    "saved": "Salvato",
+    "clear": "Cancella"
   },
   "profile": {
     "title": "Profilo",
@@ -1091,7 +1092,10 @@
     "remove_lot": "Rimuovi questo lotto",
     "lot_extra_placeholder": "Numero di lotto aggiuntivo...",
     "product_label_btn": "Stampa etichetta prodotto",
-    "vitrina_label_btn": "Stampa etichetta vetrina"
+    "vitrina_label_btn": "Stampa etichetta vetrina",
+    "own_elab_recent_lotes": "Elaborazione propria",
+    "no_linked_elaborations_yet": "Non ci sono ancora elaborazioni recenti di «{recipe}».",
+    "cost_from_own_elaboration": "Costo da elaborazione propria"
   },
   "goods_receipt_form": {
     "product": "Prodotto",
@@ -2093,7 +2097,15 @@
     "recipe_price_label": "Prezzo di vendita nel menu",
     "price_clarification_text": "Questo prezzo è valido solo per il menu dei prodotti generabile in PDF.",
     "vat_rate_label": "Aliquota IVA",
-    "vat_rate_help": "Questa aliquota IVA verrà precaricata automaticamente durante la registrazione di una preparazione di questa ricetta."
+    "vat_rate_help": "Questa aliquota IVA verrà precaricata automaticamente durante la registrazione di una preparazione di questa ricetta.",
+    "own_elaboration_lbl": "Elaborazione propria",
+    "own_elaboration_tooltip": "Seleziona questa casella se questo ingrediente corrisponde a un’altra elaborazione propria (ad esempio, «Salsicce» nella ricetta «Salsicce al pomodoro»). Quando crei un’elaborazione di questa ricetta, verranno presi automaticamente i lotti più recenti e il costo unitario dell’elaborazione collegata.",
+    "linked_recipe_select_label": "Ricetta di elaborazione propria collegata",
+    "linked_recipe_help": "Quando registri un’elaborazione di questa ricetta, verranno proposti automaticamente i numeri di lotto più recenti e il prezzo di costo unitario delle elaborazioni della ricetta selezionata.",
+    "select_linked_recipe_placeholder": "Seleziona ricetta di elaborazione propria...",
+    "search_linked_recipe_placeholder": "Cerca ricetta...",
+    "no_other_recipes_available": "Non ci sono ancora altre ricette create.",
+    "missing_linked_recipe_error": "Seleziona la ricetta di elaborazione propria per l’ingrediente «{name}»."
   },
   "oil_collection": {
     "title": "Ritiro oli di frittura",

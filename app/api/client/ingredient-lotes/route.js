@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { computeElaborationUnitCost } from "@/lib/elaboration-cost";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +19,22 @@ export async function GET(req) {
     const isV2 = searchParams.get("v") === "2" || searchParams.get("detailed") === "true";
 
     let targetIngredientNames = [];
+    let recipeIngredientsList = [];
     if (recipeIdStr) {
       const parsedId = parseInt(recipeIdStr);
       if (!isNaN(parsedId)) {
         const recipe = await prisma.recipe.findFirst({
           where: { id: parsedId, clientProfileId: profileId },
-          include: { ingredients: true }
+          include: {
+            ingredients: {
+              include: {
+                linkedRecipe: { select: { id: true, name: true } }
+              }
+            }
+          }
         });
         if (recipe && recipe.ingredients) {
+          recipeIngredientsList = recipe.ingredients;
           targetIngredientNames = recipe.ingredients
             .map(i => i.name ? i.name.trim().toLowerCase() : "")
             .filter(Boolean);
@@ -211,6 +220,80 @@ export async function GET(req) {
         }
       }
     });
+
+    // 3. Process ingredients linked to own elaborations (isOwnElaboration && linkedRecipeId)
+    const linkedIngredients = recipeIngredientsList.filter(
+      (i) => i.isOwnElaboration && i.linkedRecipeId
+    );
+    if (linkedIngredients.length > 0) {
+      const linkedRecipeIds = [...new Set(linkedIngredients.map((i) => i.linkedRecipeId))];
+      const linkedElabs = await prisma.elaboration.findMany({
+        where: {
+          recipeId: { in: linkedRecipeIds },
+          recipe: { clientProfileId: profileId }
+        },
+        select: {
+          id: true,
+          recipeId: true,
+          name: true,
+          date: true,
+          createdAt: true,
+          costPrice: true,
+          preparationTime: true,
+          laborCostHourlyRate: true,
+          quantityProduced: true,
+          quantityUnit: true,
+          recipe: {
+            select: { id: true, name: true }
+          }
+        },
+        orderBy: { date: "desc" },
+        take: 300
+      });
+
+      const byRecipeId = new Map();
+      linkedElabs.forEach((el) => {
+        if (!byRecipeId.has(el.recipeId)) {
+          byRecipeId.set(el.recipeId, []);
+        }
+        const list = byRecipeId.get(el.recipeId);
+        if (list.length < 20) {
+          const { totalCost, costPerUnit, quantityProduced } = computeElaborationUnitCost(el);
+          list.push({
+            id: el.id,
+            lote: el.name,
+            recipeName: el.recipe?.name || "",
+            date: el.date || el.createdAt,
+            quantityProduced: el.quantityProduced || "",
+            quantityUnit: el.quantityUnit || "",
+            parsedQuantityProduced: quantityProduced,
+            totalCost,
+            costPerUnit,
+            isLinkedElaboration: true
+          });
+        }
+      });
+
+      linkedIngredients.forEach((ing) => {
+        const elabsList = byRecipeId.get(ing.linkedRecipeId) || [];
+        const latestWithCost = elabsList.find((e) => e.costPerUnit > 0) || elabsList[0] || null;
+        const linkedPayload = {
+          goods: [],
+          elaborations: isV2 ? elabsList : elabsList.slice(0, 3).map((e) => e.lote),
+          isOwnElaboration: true,
+          linkedRecipeId: ing.linkedRecipeId,
+          linkedRecipeName: ing.linkedRecipe?.name || (elabsList[0]?.recipeName || ""),
+          linkedElaborations: elabsList,
+          defaultCostPerUnit: latestWithCost ? latestWithCost.costPerUnit : 0
+        };
+
+        result[`__ing_${ing.id}`] = linkedPayload;
+        const normName = ing.name ? ing.name.trim().toLowerCase() : "";
+        if (normName) {
+          result[normName] = linkedPayload;
+        }
+      });
+    }
 
     return NextResponse.json({ success: true, data: result });
   } catch (error) {

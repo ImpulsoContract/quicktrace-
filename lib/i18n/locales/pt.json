@@ -56,7 +56,8 @@
     "days": "dias",
     "page": "Página",
     "not_applicable": "N/A",
-    "saved": "Guardado"
+    "saved": "Guardado",
+    "clear": "Limpar"
   },
   "profile": {
     "title": "Perfil",
@@ -1089,7 +1090,10 @@
     "lot_extra_placeholder": "Número de lote adicional...",
     "unit_price": "Preço unitário (PVP)",
     "product_label_btn": "Imprimir etiqueta de produto",
-    "vitrina_label_btn": "Imprimir etiqueta de vitrina"
+    "vitrina_label_btn": "Imprimir etiqueta de vitrina",
+    "own_elab_recent_lotes": "Elaboração própria",
+    "no_linked_elaborations_yet": "Ainda não existem elaborações recentes de \"{recipe}\".",
+    "cost_from_own_elaboration": "Custo de elaboração própria"
   },
   "goods_receipt_form": {
     "product": "Produto",
@@ -2092,7 +2096,15 @@
     "recipe_price_label": "Preço de venda na ementa",
     "price_clarification_text": "Este preço aplica-se apenas à ementa de produtos que pode gerar em PDF.",
     "vat_rate_label": "Taxa de IVA",
-    "vat_rate_help": "Esta taxa de IVA será pré-carregada automaticamente ao registar uma elaboração desta receita."
+    "vat_rate_help": "Esta taxa de IVA será pré-carregada automaticamente ao registar uma elaboração desta receita.",
+    "own_elaboration_lbl": "Elaboração própria",
+    "own_elaboration_tooltip": "Marque esta caixa se este ingrediente corresponder a outra elaboração própria (por exemplo, «Salsichas» na receita «Salsichas com tomate»). Ao criar uma elaboração desta receita, serão obtidos automaticamente os lotes mais recentes e o preço de custo por unidade da elaboração associada.",
+    "linked_recipe_select_label": "Receita de elaboração própria associada",
+    "linked_recipe_help": "Ao criar uma elaboração desta receita, serão sugeridos automaticamente os números de lote mais recentes e o preço de custo por unidade das elaborações da receita selecionada.",
+    "select_linked_recipe_placeholder": "Selecionar receita de elaboração própria...",
+    "search_linked_recipe_placeholder": "Pesquisar receita...",
+    "no_other_recipes_available": "Ainda não existem outras receitas criadas.",
+    "missing_linked_recipe_error": "Por favor, selecione a receita de elaboração própria para o ingrediente \"{name}\"."
   },
   "oil_collection": {
     "title": "Recolha de óleos de fritura",

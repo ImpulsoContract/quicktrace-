@@ -9,6 +9,7 @@ import {
   processDeletedElaborationsStock
 } from "@/lib/stock-utils";
 import { isRecipeLimitExceeded } from "@/lib/planLimits";
+import { calculateElaborationIngredientsCost } from "@/lib/elaboration-cost";
 
 export async function GET(req) {
   try {
@@ -97,6 +98,9 @@ export async function GET(req) {
           recipe: {
             include: {
               ingredients: {
+                include: {
+                  linkedRecipe: { select: { id: true, name: true } }
+                },
                 orderBy: [
                   { order: 'asc' },
                   { id: 'asc' }
@@ -158,6 +162,9 @@ export async function GET(req) {
           recipe: {
             include: {
               ingredients: {
+                include: {
+                  linkedRecipe: { select: { id: true, name: true } }
+                },
                 orderBy: [
                   { order: 'asc' },
                   { id: 'asc' }
@@ -265,30 +272,8 @@ export async function POST(req) {
       return NextResponse.json({ error: "Receta no encontrada o no pertenece al cliente" }, { status: 403 });
     }
 
-    // Calculate Cost Price
-    const existingPrices = await prisma.ingredientPrice.findMany({
-      where: { clientProfileId: profile.id }
-    });
-
-    const priceMap = {};
-    existingPrices.forEach(p => {
-      const nameKey = (p.name || '').trim().toLowerCase();
-      const unitKey = (p.unit || '').trim().toLowerCase();
-      priceMap[`${nameKey}_${unitKey}`] = p.price;
-      if (!priceMap[nameKey]) {
-        priceMap[nameKey] = p.price;
-      }
-    });
-
-    let totalCost = 0;
-    ingredients.forEach(ing => {
-      const nameKey = (ing.name || '').trim().toLowerCase();
-      const unitKey = (ing.unit || '').trim().toLowerCase();
-      const lookupKey = `${nameKey}_${unitKey}`;
-      const price = priceMap[lookupKey] !== undefined ? priceMap[lookupKey] : (priceMap[nameKey] || 0);
-      const amount = parseFloat((ing.realAmount || 0).toString().replace(',', '.')) || 0;
-      totalCost += amount * price;
-    });
+    // Calculate Cost Price (supports both purchased ingredients and linked own elaborations)
+    const totalCost = await calculateElaborationIngredientsCost(profile.id, recipe.id, ingredients);
 
     if (profile.blockOutOfStockLots && Array.isArray(ingredients)) {
       for (const ing of ingredients) {
@@ -436,21 +421,6 @@ export async function PATCH(req) {
       return NextResponse.json({ error: "No autorizado o no encontrado" }, { status: 403 });
     }
 
-    // Calculate Cost Price
-    const existingPrices = await prisma.ingredientPrice.findMany({
-      where: { clientProfileId: profileId }
-    });
-
-    const priceMap = {};
-    existingPrices.forEach(p => {
-      const nameKey = (p.name || '').trim().toLowerCase();
-      const unitKey = (p.unit || '').trim().toLowerCase();
-      priceMap[`${nameKey}_${unitKey}`] = p.price;
-      if (!priceMap[nameKey]) {
-        priceMap[nameKey] = p.price;
-      }
-    });
-
     const updateData = {
       name,
       personName,
@@ -469,16 +439,7 @@ export async function PATCH(req) {
     };
 
     if (ingredients) {
-      let totalCost = 0;
-      ingredients.forEach(ing => {
-        const nameKey = (ing.name || '').trim().toLowerCase();
-        const unitKey = (ing.unit || '').trim().toLowerCase();
-        const lookupKey = `${nameKey}_${unitKey}`;
-        const price = priceMap[lookupKey] !== undefined ? priceMap[lookupKey] : (priceMap[nameKey] || 0);
-        const amount = parseFloat((ing.realAmount || 0).toString().replace(',', '.')) || 0;
-        totalCost += amount * price;
-      });
-      updateData.costPrice = totalCost;
+      updateData.costPrice = await calculateElaborationIngredientsCost(profileId, existing.recipeId, ingredients);
 
       updateData.ingredients = {
         deleteMany: {},

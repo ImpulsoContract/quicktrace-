@@ -112,7 +112,9 @@ export async function PATCH(req, { params }) {
               loteMandatory: !!ing.loteMandatory,
               quantityMandatory: !!ing.quantityMandatory,
               expandItem: !!ing.expandItem,
-              expandedText: ing.expandedText || null
+              expandedText: ing.expandedText || null,
+              isOwnElaboration: !!ing.isOwnElaboration && !!ing.linkedRecipeId && parseInt(ing.linkedRecipeId, 10) !== recipeId,
+              linkedRecipeId: ing.isOwnElaboration && ing.linkedRecipeId && parseInt(ing.linkedRecipeId, 10) !== recipeId ? parseInt(ing.linkedRecipeId, 10) : null
             }))
           }
         }

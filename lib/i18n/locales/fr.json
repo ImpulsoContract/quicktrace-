@@ -56,7 +56,8 @@
     "days": "jours",
     "page": "Page",
     "not_applicable": "N/A",
-    "saved": "Enregistré"
+    "saved": "Enregistré",
+    "clear": "Effacer"
   },
   "profile": {
     "title": "Profil",
@@ -1091,7 +1092,10 @@
     "remove_lot": "Supprimer ce lot",
     "lot_extra_placeholder": "Numéro de lot supplémentaire...",
     "product_label_btn": "Imprimer étiquette de produit",
-    "vitrina_label_btn": "Imprimer étiquette de vitrine"
+    "vitrina_label_btn": "Imprimer étiquette de vitrine",
+    "own_elab_recent_lotes": "Élaboration propre",
+    "no_linked_elaborations_yet": "Il n’y a pas encore d’élaborations récentes de « {recipe} ».",
+    "cost_from_own_elaboration": "Coût issu d’une élaboration propre"
   },
   "goods_receipt_form": {
     "product": "Produit",
@@ -2093,7 +2097,15 @@
     "recipe_price_label": "Prix de vente sur la carte",
     "price_clarification_text": "Ce prix s'applique uniquement à la carte de produits que vous pouvez générer en PDF.",
     "vat_rate_label": "Taux de TVA",
-    "vat_rate_help": "Ce taux de TVA sera automatiquement prérempli lors de l'enregistrement d'une élaboration de cette recette."
+    "vat_rate_help": "Ce taux de TVA sera automatiquement prérempli lors de l'enregistrement d'une élaboration de cette recette.",
+    "own_elaboration_lbl": "Élaboration propre",
+    "own_elaboration_tooltip": "Cochez cette case si cet ingrédient correspond à une autre de vos propres élaborations (par exemple, « Saucisses » dans la recette « Saucisses à la tomate »). Lors de la création d’une élaboration, les lots les plus récents et le coût unitaire de l’élaboration liée seront utilisés automatiquement.",
+    "linked_recipe_select_label": "Recette d’élaboration propre liée",
+    "linked_recipe_help": "Lors de la création d’une élaboration de cette recette, les numéros de lot les plus récents et le prix de revient unitaire des élaborations de la recette sélectionnée seront proposés automatiquement.",
+    "select_linked_recipe_placeholder": "Sélectionner une recette propre...",
+    "search_linked_recipe_placeholder": "Rechercher une recette...",
+    "no_other_recipes_available": "Aucune autre recette créée pour le moment.",
+    "missing_linked_recipe_error": "Veuillez sélectionner la recette d’élaboration propre pour l’ingrédient « {name} »."
   },
   "oil_collection": {
     "title": "Collecte des huiles de friture",

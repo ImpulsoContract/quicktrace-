@@ -7,6 +7,7 @@ import {
   processUpdatedElaborationStock,
   processDeletedElaborationsStock
 } from "@/lib/stock-utils";
+import { calculateElaborationIngredientsCost } from "@/lib/elaboration-cost";
 
 export async function PATCH(req, { params }) {
   try {
@@ -53,29 +54,7 @@ export async function PATCH(req, { params }) {
     // Calculate Cost Price if ingredients are provided
     let totalCost = undefined;
     if (ingredients && Array.isArray(ingredients)) {
-      const existingPrices = await prisma.ingredientPrice.findMany({
-        where: { clientProfileId: profileId }
-      });
-
-      const priceMap = {};
-      existingPrices.forEach(p => {
-        const nameKey = (p.name || '').trim().toLowerCase();
-        const unitKey = (p.unit || '').trim().toLowerCase();
-        priceMap[`${nameKey}_${unitKey}`] = p.price;
-        if (!priceMap[nameKey]) {
-          priceMap[nameKey] = p.price;
-        }
-      });
-
-      totalCost = 0;
-      ingredients.forEach(ing => {
-        const nameKey = (ing.name || '').trim().toLowerCase();
-        const unitKey = (ing.unit || '').trim().toLowerCase();
-        const lookupKey = `${nameKey}_${unitKey}`;
-        const price = priceMap[lookupKey] !== undefined ? priceMap[lookupKey] : (priceMap[nameKey] || 0);
-        const amount = parseFloat((ing.realAmount || 0).toString().replace(',', '.')) || 0;
-        totalCost += amount * price;
-      });
+      totalCost = await calculateElaborationIngredientsCost(profileId, existingElab.recipeId, ingredients);
 
       const profile = await prisma.clientProfile.findUnique({
         where: { id: profileId },
