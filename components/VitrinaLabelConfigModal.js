@@ -111,7 +111,13 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(localConfig);
+    onSave({
+      ...localConfig,
+      dimensions: {
+        width: parseInt(localConfig.dimensions?.width, 10) || 100,
+        height: parseInt(localConfig.dimensions?.height, 10) || 70
+      }
+    });
     onClose();
   };
 
@@ -380,13 +386,13 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
                 <label className="input-label" style={{ fontWeight: "700" }}>{t("modals.label_width") || "Ancho de la etiqueta (mm)"}</label>
                 <input 
                   type="number" 
-                  min="30"
+                  min="20"
                   max="300"
                   className="input-field" 
-                  value={localConfig.dimensions?.width || 100}
+                  value={localConfig.dimensions?.width ?? ""}
                   onChange={(e) => setLocalConfig({
                     ...localConfig, 
-                    dimensions: { ...(localConfig.dimensions || {}), width: parseInt(e.target.value, 10) || 100 }
+                    dimensions: { ...(localConfig.dimensions || {}), width: e.target.value === "" ? "" : (parseInt(e.target.value, 10) || "") }
                   })}
                 />
               </div>
@@ -394,13 +400,13 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
                 <label className="input-label" style={{ fontWeight: "700" }}>{t("modals.label_height") || "Alto de la etiqueta (mm)"}</label>
                 <input 
                   type="number" 
-                  min="30"
+                  min="20"
                   max="300"
                   className="input-field" 
-                  value={localConfig.dimensions?.height || 70}
+                  value={localConfig.dimensions?.height ?? ""}
                   onChange={(e) => setLocalConfig({
                     ...localConfig, 
-                    dimensions: { ...(localConfig.dimensions || {}), height: parseInt(e.target.value, 10) || 70 }
+                    dimensions: { ...(localConfig.dimensions || {}), height: e.target.value === "" ? "" : (parseInt(e.target.value, 10) || "") }
                   })}
                 />
               </div>

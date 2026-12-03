@@ -3669,8 +3669,8 @@ export default function ClientDashboard() {
     let storedHeight = parseInt(config.dimensions?.height);
     
     // Legacy conversion (if users had 10cm saved instead of 100mm)
-    if (storedWidth && storedWidth < 30) storedWidth *= 10; 
-    if (storedHeight && storedHeight < 30) storedHeight *= 10;
+    if (storedWidth && storedWidth < 20) storedWidth *= 10; 
+    if (storedHeight && storedHeight < 20) storedHeight *= 10;
 
     const docWidthMM = storedWidth || 100;
     const docHeightMM = storedHeight || 50;
@@ -23634,7 +23634,13 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(localConfig);
+    onSave({
+      ...localConfig,
+      dimensions: {
+        width: parseInt(localConfig.dimensions?.width, 10) || 100,
+        height: parseInt(localConfig.dimensions?.height, 10) || 50
+      }
+    });
     onClose();
   };
 
@@ -23875,18 +23881,22 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
                 <label className="input-label">{t('modals.label_width') || "Ancho de la etiqueta (mm)"}</label>
                 <input 
                   type="number" 
+                  min="20"
+                  max="300"
                   className="input-field" 
-                  value={localConfig.dimensions?.width || 100}
-                  onChange={(e) => setLocalConfig({...localConfig, dimensions: {...(localConfig.dimensions || {}), width: parseInt(e.target.value) || 100}})}
+                  value={localConfig.dimensions?.width ?? ""}
+                  onChange={(e) => setLocalConfig({...localConfig, dimensions: {...(localConfig.dimensions || {}), width: e.target.value === "" ? "" : (parseInt(e.target.value, 10) || "")}})}
                 />
               </div>
               <div>
                 <label className="input-label">{t('modals.label_height') || "Alto de la etiqueta (mm)"}</label>
                 <input 
                   type="number" 
+                  min="20"
+                  max="300"
                   className="input-field" 
-                  value={localConfig.dimensions?.height || 50}
-                  onChange={(e) => setLocalConfig({...localConfig, dimensions: {...(localConfig.dimensions || {}), height: parseInt(e.target.value) || 50}})}
+                  value={localConfig.dimensions?.height ?? ""}
+                  onChange={(e) => setLocalConfig({...localConfig, dimensions: {...(localConfig.dimensions || {}), height: e.target.value === "" ? "" : (parseInt(e.target.value, 10) || "")}})}
                 />
               </div>
             </div>
