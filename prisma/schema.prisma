@@ -1041,11 +1041,13 @@ model HealthAlertReview {
   clientProfileId  Int
   clientProfile    ClientProfile @relation(fields: [clientProfileId], references: [id], onDelete: Cascade)
 
-  reviewed         Boolean       @default(true)
-  reviewedAt       DateTime      @default(now())
-  reviewedByUserId Int?
-  reviewedByName   String?
-  notes            String?       @db.Text
+  reviewed            Boolean       @default(true)
+  reviewedAt          DateTime      @default(now())
+  reviewedByUserId    Int?
+  reviewedByName      String?
+  verificationOutcome String?       // "NOT_AFFECTED" | "PREVENTIVE_CHECK" | "QUARANTINED" | "WITHDRAWAL_INITIATED"
+  correctiveActions   String?       @db.Text
+  notes               String?       @db.Text
 
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt

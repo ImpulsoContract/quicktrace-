@@ -9,8 +9,11 @@ export const maxDuration = 300;
 
 export async function POST() {
   const session = await getServerSession(authOptions);
-  if (!session || !["CLIENT", "ADMIN"].includes(session.user.role)) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!session || session.user.role !== "ADMIN") {
+    return NextResponse.json(
+      { error: "Sincronización manual reservada exclusivamente a administradores." },
+      { status: 403 }
+    );
   }
 
   try {

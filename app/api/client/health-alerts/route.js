@@ -187,6 +187,8 @@ export async function GET(req) {
         isReviewed: Boolean(review?.reviewed),
         reviewedAt: review?.reviewed ? review.reviewedAt : null,
         reviewedByName: review?.reviewed ? review.reviewedByName : null,
+        verificationOutcome: review?.verificationOutcome || null,
+        correctiveActions: review?.correctiveActions || null,
         reviewNotes: review?.notes || null,
         matchInfo,
       };

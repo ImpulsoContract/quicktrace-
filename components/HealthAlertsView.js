@@ -7,7 +7,6 @@ import {
   ExternalLink,
   CheckCircle2,
   Circle,
-  RefreshCw,
   AlertTriangle,
   AlertCircle,
   Info,
@@ -31,8 +30,10 @@ import {
   ShoppingBag,
   Building2,
   Scale,
+  ShieldCheck,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
+import HealthAlertImpactModal from "@/components/HealthAlertImpactModal";
 
 const SEVERITY_STYLES = {
   Alta: {
@@ -84,7 +85,7 @@ function formatDate(isoString, withTime = false) {
   return d.toLocaleString("es-ES", opts);
 }
 
-export default function HealthAlertsView({ userRole }) {
+export default function HealthAlertsView() {
   const { t } = useI18n();
 
   const [alerts, setAlerts] = useState([]);
@@ -117,11 +118,10 @@ export default function HealthAlertsView({ userRole }) {
   const [page, setPage] = useState(1);
 
   const [expandedMatches, setExpandedMatches] = useState({});
+  const [impactAlertId, setImpactAlertId] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
-  const [feedbackMsg, setFeedbackMsg] = useState("");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -230,32 +230,42 @@ export default function HealthAlertsView({ userRole }) {
     }
   };
 
-  const handleManualSync = async () => {
-    setSyncing(true);
-    setErrorMsg("");
-    setFeedbackMsg("");
-    try {
-      const res = await fetch("/api/client/health-alerts/sync", { method: "POST" });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "No se pudo sincronizar las alertas.");
-      }
-      const created = json.data?.createdCount ?? 0;
-      const duplicates = json.data?.skippedDuplicates ?? 0;
-      setFeedbackMsg(
-        (
-          t("health_alerts.sync_success") ||
-          "Sincronización completada: {created} alerta(s) nueva(s) incorporada(s), {duplicates} duplicada(s) omitida(s)."
-        )
-          .replace("{created}", String(created))
-          .replace("{duplicates}", String(duplicates))
-      );
-      await fetchAlerts();
-    } catch (err) {
-      setErrorMsg(err.message || "Error al sincronizar alertas sanitarias.");
-    } finally {
-      setSyncing(false);
-    }
+  const handleImpactVerificationSaved = (saved) => {
+    if (!saved?.alertId) return;
+    setAlerts((prev) =>
+      prev.map((item) => {
+        if (item.id !== saved.alertId) return item;
+        const wasReviewed = item.isReviewed;
+        if (!wasReviewed && saved.isReviewed) {
+          setStats((s) => ({
+            ...s,
+            reviewed: s.reviewed + 1,
+            unreviewed: Math.max(0, s.unreviewed - 1),
+            highUnreviewed: item.severity === "Alta" ? Math.max(0, s.highUnreviewed - 1) : s.highUnreviewed,
+            relevantUnreviewed:
+              item.matchInfo?.relevance && item.matchInfo.relevance !== "none"
+                ? Math.max(0, s.relevantUnreviewed - 1)
+                : s.relevantUnreviewed,
+          }));
+        }
+        return {
+          ...item,
+          isReviewed: saved.isReviewed,
+          reviewedAt: saved.reviewedAt,
+          reviewedByName: saved.reviewedByName,
+          verificationOutcome: saved.verificationOutcome,
+          correctiveActions: saved.correctiveActions,
+        };
+      })
+    );
+  };
+
+  const getOutcomeBadgeLabel = (outcome) => {
+    if (outcome === "NOT_AFFECTED") return t("health_alerts.outcome_not_affected") || "No afectado";
+    if (outcome === "PREVENTIVE_CHECK") return t("health_alerts.outcome_preventive") || "Revisión preventiva";
+    if (outcome === "QUARANTINED") return t("health_alerts.outcome_quarantined") || "Stock inmovilizado";
+    if (outcome === "WITHDRAWAL_INITIATED") return t("health_alerts.outcome_withdrawal") || "Retirada iniciada";
+    return null;
   };
 
   const resetFilters = () => {
@@ -368,34 +378,6 @@ export default function HealthAlertsView({ userRole }) {
             )}
           </div>
         </div>
-
-        {(userRole === "CLIENT" || userRole === "ADMIN") && (
-          <button
-            type="button"
-            onClick={handleManualSync}
-            disabled={syncing}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              padding: "0.65rem 1.15rem",
-              borderRadius: "10px",
-              border: "1px solid var(--corp-green)",
-              background: syncing ? "#e2e8f0" : "var(--corp-green)",
-              color: syncing ? "#475569" : "#ffffff",
-              fontWeight: 700,
-              fontSize: "0.88rem",
-              cursor: syncing ? "not-allowed" : "pointer",
-              transition: "all 0.15s ease",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
-            {syncing
-              ? t("health_alerts.syncing") || "Sincronizando..."
-              : t("health_alerts.sync_now") || "Actualizar alertas"}
-          </button>
-        )}
       </div>
 
       {/* Legal Disclaimer Banner */}
@@ -427,34 +409,7 @@ export default function HealthAlertsView({ userRole }) {
         </div>
       </div>
 
-      {/* Feedback / Error banners */}
-      {feedbackMsg && (
-        <div
-          style={{
-            padding: "0.85rem 1rem",
-            borderRadius: "12px",
-            background: "#f0fdf4",
-            border: "1px solid #bbf7d0",
-            color: "#166534",
-            fontSize: "0.88rem",
-            fontWeight: 600,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "0.75rem",
-          }}
-        >
-          <span>{feedbackMsg}</span>
-          <button
-            type="button"
-            onClick={() => setFeedbackMsg("")}
-            style={{ background: "none", border: "none", color: "#166534", cursor: "pointer", padding: 2 }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
+      {/* Error banner */}
       {errorMsg && (
         <div
           style={{
@@ -833,11 +788,10 @@ export default function HealthAlertsView({ userRole }) {
                 "Recuerda que esto no garantiza ausencia de afectación: revisa también «Todas las alertas» si utilizas ingredientes con otras denominaciones o lotes no registrados."}
             </p>
           ) : (
-            !hasActiveFilters &&
-            (userRole === "CLIENT" || userRole === "ADMIN") && (
+            !hasActiveFilters && (
               <p style={{ fontSize: "0.86rem", marginTop: "0.4rem" }}>
-                {t("health_alerts.empty_hint") ||
-                  "Puedes esperar a la actualización automática diaria de las 06:00 o pulsar en «Actualizar alertas» para cargar las más recientes ahora."}
+                {t("health_alerts.empty_hint_auto") ||
+                  "Las alertas se actualizan automáticamente todos los días a las 06:00 (hora de Madrid) desde AESAN y RASFF."}
               </p>
             )
           )}
@@ -1694,32 +1648,63 @@ export default function HealthAlertsView({ userRole }) {
                         {(t("health_alerts.reviewed_meta") || "Revisada el {date} por {user}")
                           .replace("{date}", formatDate(alert.reviewedAt, true))
                           .replace("{user}", alert.reviewedByName || "—")}
+                        {alert.verificationOutcome
+                          ? ` · ${getOutcomeBadgeLabel(alert.verificationOutcome)}`
+                          : ""}
                       </span>
                     )}
                   </div>
 
-                  <a
-                    href={alert.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.4rem",
-                      padding: "0.5rem 0.95rem",
-                      borderRadius: "9px",
-                      border: "1px solid var(--border)",
-                      background: "#ffffff",
-                      color: "var(--corp-green)",
-                      fontWeight: 700,
-                      fontSize: "0.84rem",
-                      textDecoration: "none",
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    <ExternalLink size={15} />
-                    {t("health_alerts.open_source") || "Abrir fuente oficial"}
-                  </a>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem" }}>
+                    <button
+                      type="button"
+                      onClick={() => setImpactAlertId(alert.id)}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.4rem",
+                        padding: "0.5rem 0.95rem",
+                        borderRadius: "9px",
+                        border:
+                          matchInfo?.relevance === "high"
+                            ? "1px solid #ea580c"
+                            : "1px solid var(--corp-green)",
+                        background:
+                          matchInfo?.relevance === "high" ? "#ea580c" : "var(--corp-green)",
+                        color: "#ffffff",
+                        fontWeight: 700,
+                        fontSize: "0.84rem",
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <ShieldCheck size={15} />
+                      {t("health_alerts.check_impact_btn") || "Comprobar lotes y clientes"}
+                    </button>
+
+                    <a
+                      href={alert.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.4rem",
+                        padding: "0.5rem 0.95rem",
+                        borderRadius: "9px",
+                        border: "1px solid var(--border)",
+                        background: "#ffffff",
+                        color: "var(--corp-green)",
+                        fontWeight: 700,
+                        fontSize: "0.84rem",
+                        textDecoration: "none",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <ExternalLink size={15} />
+                      {t("health_alerts.open_source") || "Abrir fuente oficial"}
+                    </a>
+                  </div>
                 </div>
               </article>
             );
@@ -1790,6 +1775,13 @@ export default function HealthAlertsView({ userRole }) {
             </button>
           </div>
         </div>
+      )}
+      {impactAlertId && (
+        <HealthAlertImpactModal
+          alertId={impactAlertId}
+          onClose={() => setImpactAlertId(null)}
+          onSaved={handleImpactVerificationSaved}
+        />
       )}
     </div>
   );

@@ -5,6 +5,13 @@ import { authOptions } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
+const VALID_OUTCOMES = new Set([
+  "NOT_AFFECTED",
+  "PREVENTIVE_CHECK",
+  "QUARANTINED",
+  "WITHDRAWAL_INITIATED",
+]);
+
 async function resolveProfileId(session) {
   let profileId = session.user.profileId;
   if (!profileId && session.user.role === "ADMIN") {
@@ -39,6 +46,16 @@ export async function PATCH(req, { params }) {
     const body = await req.json().catch(() => ({}));
     const reviewed = body.reviewed !== undefined ? Boolean(body.reviewed) : true;
     const notes = typeof body.notes === "string" ? body.notes.trim() || null : undefined;
+    const correctiveActions =
+      typeof body.correctiveActions === "string"
+        ? body.correctiveActions.trim() || null
+        : undefined;
+
+    let verificationOutcome = undefined;
+    if (body.verificationOutcome !== undefined) {
+      const rawOutcome = String(body.verificationOutcome || "").trim();
+      verificationOutcome = VALID_OUTCOMES.has(rawOutcome) ? rawOutcome : null;
+    }
 
     const reviewerName = session.user.name || session.user.email || "Usuario";
     const reviewerUserId =
@@ -60,6 +77,8 @@ export async function PATCH(req, { params }) {
         reviewedAt: new Date(),
         reviewedByUserId: reviewerUserId,
         reviewedByName: reviewerName,
+        verificationOutcome: verificationOutcome ?? null,
+        correctiveActions: correctiveActions ?? null,
         notes: notes ?? null,
       },
       update: {
@@ -67,6 +86,8 @@ export async function PATCH(req, { params }) {
         reviewedAt: new Date(),
         reviewedByUserId: reviewerUserId,
         reviewedByName: reviewerName,
+        ...(verificationOutcome !== undefined ? { verificationOutcome } : {}),
+        ...(correctiveActions !== undefined ? { correctiveActions } : {}),
         ...(notes !== undefined ? { notes } : {}),
       },
     });
@@ -78,7 +99,9 @@ export async function PATCH(req, { params }) {
         isReviewed: record.reviewed,
         reviewedAt: record.reviewed ? record.reviewedAt : null,
         reviewedByName: record.reviewed ? record.reviewedByName : null,
-        reviewNotes: record.notes,
+        verificationOutcome: record.verificationOutcome || null,
+        correctiveActions: record.correctiveActions || "",
+        reviewNotes: record.notes || null,
       },
     });
   } catch (error) {
