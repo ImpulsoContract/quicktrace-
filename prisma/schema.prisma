@@ -1008,11 +1008,19 @@ model HealthAlert {
   originCountry   String?   // País de origen
   lotInfo         String?   @db.Text // Información de lotes / fechas de caducidad si consta
 
-  summary         String    @db.Text // Resumen generado por Gemini
-  severity        String    // "Alta" | "Media" | "Baja"
-  severityReason  String    @db.Text // Motivo de la gravedad asignada (severity_reason)
+  summary               String    @db.Text // Resumen generado por Gemini
+  severity              String    // "Alta" | "Media" | "Baja"
+  severityReason        String    @db.Text // Motivo de la gravedad asignada (severity_reason)
 
-  rawPayload      Json?     // Datos originales capturados para auditoría/reprocesado
+  // Metadatos estructurados generados en la ingesta para cruce determinista por empresa
+  matchKeywords         String[]  @default([])
+  brands                String[]  @default([])
+  affectedLots          String[]  @default([])
+  affectedAllergens     String[]  @default([])
+  distributionCountries String[]  @default([])
+  isBorderRejection     Boolean   @default(false)
+
+  rawPayload            Json?     // Datos originales capturados para auditoría/reprocesado
 
   reviews         HealthAlertReview[]
 

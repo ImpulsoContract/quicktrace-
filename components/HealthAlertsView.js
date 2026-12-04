@@ -20,8 +20,17 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Sparkles,
+  Crosshair,
+  Truck,
+  ChefHat,
+  ClipboardList,
+  ShoppingBag,
+  Building2,
+  Scale,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
 
@@ -84,6 +93,10 @@ export default function HealthAlertsView({ userRole }) {
     reviewed: 0,
     unreviewed: 0,
     highUnreviewed: 0,
+    relevantTotal: 0,
+    highRelevance: 0,
+    mediumRelevance: 0,
+    relevantUnreviewed: 0,
     bySeverity: { Alta: 0, Media: 0, Baja: 0 },
     bySource: { AESAN: 0, RASFF: 0 },
   });
@@ -100,15 +113,16 @@ export default function HealthAlertsView({ userRole }) {
   const [severityFilter, setSeverityFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
   const [reviewedFilter, setReviewedFilter] = useState("all");
+  const [relevanceFilter, setRelevanceFilter] = useState("all"); // "all" | "relevant" | "high"
   const [page, setPage] = useState(1);
 
+  const [expandedMatches, setExpandedMatches] = useState({});
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [feedbackMsg, setFeedbackMsg] = useState("");
 
-  // Debounce text search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
@@ -127,6 +141,7 @@ export default function HealthAlertsView({ userRole }) {
       if (severityFilter) params.set("severity", severityFilter);
       if (sourceFilter) params.set("source", sourceFilter);
       if (reviewedFilter && reviewedFilter !== "all") params.set("reviewed", reviewedFilter);
+      if (relevanceFilter && relevanceFilter !== "all") params.set("relevance", relevanceFilter);
       if (debouncedSearch) params.set("search", debouncedSearch);
       params.set("t", String(Date.now()));
 
@@ -137,7 +152,18 @@ export default function HealthAlertsView({ userRole }) {
         throw new Error(json.error || "Error al cargar las alertas sanitarias.");
       }
 
-      setAlerts(json.data || []);
+      const loaded = json.data || [];
+      setAlerts(loaded);
+      // Auto-expand direct-impact matches so critical findings are immediately visible
+      setExpandedMatches((prev) => {
+        const next = { ...prev };
+        for (const a of loaded) {
+          if (a.matchInfo?.relevance === "high" && next[a.id] === undefined) {
+            next[a.id] = true;
+          }
+        }
+        return next;
+      });
       if (json.pagination) setPagination(json.pagination);
       if (json.stats) setStats(json.stats);
       setLastSync(json.lastSync || null);
@@ -147,7 +173,7 @@ export default function HealthAlertsView({ userRole }) {
     } finally {
       setLoading(false);
     }
-  }, [page, severityFilter, sourceFilter, reviewedFilter, debouncedSearch]);
+  }, [page, severityFilter, sourceFilter, reviewedFilter, relevanceFilter, debouncedSearch]);
 
   useEffect(() => {
     fetchAlerts();
@@ -186,11 +212,15 @@ export default function HealthAlertsView({ userRole }) {
       setStats((prev) => {
         const delta = nextReviewed ? 1 : -1;
         const highDelta = alert.severity === "Alta" ? (nextReviewed ? -1 : 1) : 0;
+        const relDelta = alert.matchInfo?.relevance && alert.matchInfo.relevance !== "none"
+          ? (nextReviewed ? -1 : 1)
+          : 0;
         return {
           ...prev,
           reviewed: Math.max(0, prev.reviewed + delta),
           unreviewed: Math.max(0, prev.unreviewed - delta),
           highUnreviewed: Math.max(0, prev.highUnreviewed + highDelta),
+          relevantUnreviewed: Math.max(0, prev.relevantUnreviewed + relDelta),
         };
       });
     } catch (err) {
@@ -234,6 +264,7 @@ export default function HealthAlertsView({ userRole }) {
     setSeverityFilter("");
     setSourceFilter("");
     setReviewedFilter("all");
+    setRelevanceFilter("all");
     setPage(1);
   };
 
@@ -241,7 +272,8 @@ export default function HealthAlertsView({ userRole }) {
     Boolean(debouncedSearch) ||
     Boolean(severityFilter) ||
     Boolean(sourceFilter) ||
-    reviewedFilter !== "all";
+    reviewedFilter !== "all" ||
+    relevanceFilter !== "all";
 
   const getSeverityLabel = (sev) => {
     if (sev === "Alta") return t("health_alerts.severity_high") || "Alta";
@@ -249,15 +281,21 @@ export default function HealthAlertsView({ userRole }) {
     return t("health_alerts.severity_low") || "Baja";
   };
 
+  const getAllergenLabel = (key) => t(`allergens.list.${key}`) || key;
+
+  const toggleMatchPanel = (alertId) => {
+    setExpandedMatches((prev) => ({ ...prev, [alertId]: !prev[alertId] }));
+  };
+
   return (
-    <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+    <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "1.15rem" }}>
       {/* Header */}
       <div
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
           borderRadius: "16px",
-          padding: "1.5rem",
+          padding: "1.4rem 1.5rem",
           boxShadow: "var(--shadow-sm)",
           display: "flex",
           flexWrap: "wrap",
@@ -304,7 +342,7 @@ export default function HealthAlertsView({ userRole }) {
               }}
             >
               {t("health_alerts.subtitle") ||
-                "Seguimiento diario automatizado de alertas alimentarias oficiales de AESAN y RASFF, resumidas y clasificadas por gravedad con IA."}
+                "Seguimiento diario automatizado de alertas alimentarias oficiales de AESAN y RASFF, resumidas, clasificadas por gravedad con IA y cruzadas con tus recetas, entradas y elaboraciones."}
             </p>
             {lastSync && (
               <div
@@ -358,6 +396,35 @@ export default function HealthAlertsView({ userRole }) {
               : t("health_alerts.sync_now") || "Actualizar alertas"}
           </button>
         )}
+      </div>
+
+      {/* Legal Disclaimer Banner */}
+      <div
+        role="note"
+        style={{
+          background: "#f8fafc",
+          border: "1px solid #cbd5e1",
+          borderLeft: "4px solid #475569",
+          borderRadius: "12px",
+          padding: "0.85rem 1.1rem",
+          display: "flex",
+          alignItems: "flex-start",
+          gap: "0.75rem",
+          fontSize: "0.8rem",
+          color: "#334155",
+          lineHeight: 1.5,
+        }}
+      >
+        <Scale size={18} style={{ color: "#475569", marginTop: "2px", flexShrink: 0 }} />
+        <div>
+          <strong style={{ color: "#0f172a" }}>
+            {t("health_alerts.disclaimer_title") || "Aviso informativo y limitación de responsabilidad: "}
+          </strong>
+          <span>
+            {t("health_alerts.disclaimer_body") ||
+              "Los resúmenes, clasificaciones de gravedad mediante IA y cruces automáticos con tus entradas, recetas y elaboraciones tienen carácter exclusivamente orientativo y de apoyo preventivo. Pueden producirse falsos negativos (por diferencias en la denominación de productos, lotes, marcas u orígenes no registrados) y falsos positivos; la ausencia de coincidencias automáticas NO garantiza que tu negocio no esté afectado. Esta herramienta no sustituye los controles APPCC obligatorios ni la consulta directa en los portales oficiales de AESAN y RASFF. La verificación final de existencias, etiquetado y retirada de productos corresponde exclusivamente al operador de la empresa alimentaria."}
+          </span>
+        </div>
       </div>
 
       {/* Feedback / Error banners */}
@@ -419,58 +486,40 @@ export default function HealthAlertsView({ userRole }) {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-          gap: "0.9rem",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: "0.85rem",
         }}
       >
         <div
           onClick={() => {
+            setRelevanceFilter("relevant");
             setSeverityFilter("");
-            setSourceFilter("");
             setReviewedFilter("all");
             setPage(1);
           }}
           style={{
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border)",
+            background: stats.highRelevance > 0 ? "#fff7ed" : "var(--bg-surface)",
+            border:
+              relevanceFilter === "relevant" || relevanceFilter === "high"
+                ? "2px solid #ea580c"
+                : stats.highRelevance > 0
+                ? "1px solid #fed7aa"
+                : "1px solid var(--border)",
             borderRadius: "14px",
             padding: "1rem 1.15rem",
             cursor: "pointer",
           }}
         >
-          <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>
-            {t("health_alerts.kpi_total") || "Total alertas"}
+          <div style={{ fontSize: "0.76rem", fontWeight: 800, color: "#9a3412", textTransform: "uppercase", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+            <Crosshair size={14} />
+            {t("health_alerts.kpi_relevant") || "Relevantes para tu negocio"}
           </div>
-          <div style={{ fontSize: "1.65rem", fontWeight: 800, color: "var(--text-main)", marginTop: "0.2rem" }}>
-            {stats.total}
+          <div style={{ fontSize: "1.65rem", fontWeight: 800, color: "#c2410c", marginTop: "0.2rem" }}>
+            {stats.relevantTotal}
           </div>
-          <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginTop: "0.15rem" }}>
-            AESAN: {stats.bySource?.AESAN || 0} · RASFF: {stats.bySource?.RASFF || 0}
-          </div>
-        </div>
-
-        <div
-          onClick={() => {
-            setReviewedFilter("unreviewed");
-            setSeverityFilter("");
-            setPage(1);
-          }}
-          style={{
-            background: "var(--bg-surface)",
-            border: reviewedFilter === "unreviewed" ? "2px solid var(--corp-green)" : "1px solid var(--border)",
-            borderRadius: "14px",
-            padding: "1rem 1.15rem",
-            cursor: "pointer",
-          }}
-        >
-          <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase" }}>
-            {t("health_alerts.kpi_pending") || "Pendientes de revisar"}
-          </div>
-          <div style={{ fontSize: "1.65rem", fontWeight: 800, color: "#0f172a", marginTop: "0.2rem" }}>
-            {stats.unreviewed}
-          </div>
-          <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginTop: "0.15rem" }}>
-            {t("health_alerts.kpi_reviewed_count") || "Revisadas"}: {stats.reviewed}
+          <div style={{ fontSize: "0.76rem", color: "#9a3412", marginTop: "0.15rem" }}>
+            {t("health_alerts.kpi_direct_impact") || "Posible impacto directo"}: <strong>{stats.highRelevance}</strong> ·{" "}
+            {t("health_alerts.kpi_preventive_short") || "Preventivas"}: {stats.mediumRelevance}
           </div>
         </div>
 
@@ -478,6 +527,7 @@ export default function HealthAlertsView({ userRole }) {
           onClick={() => {
             setSeverityFilter("Alta");
             setReviewedFilter("unreviewed");
+            setRelevanceFilter("all");
             setPage(1);
           }}
           style={{
@@ -488,7 +538,7 @@ export default function HealthAlertsView({ userRole }) {
             cursor: "pointer",
           }}
         >
-          <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#991b1b", textTransform: "uppercase" }}>
+          <div style={{ fontSize: "0.76rem", fontWeight: 800, color: "#991b1b", textTransform: "uppercase" }}>
             {t("health_alerts.kpi_high_pending") || "Gravedad Alta pendientes"}
           </div>
           <div style={{ fontSize: "1.65rem", fontWeight: 800, color: "#dc2626", marginTop: "0.2rem" }}>
@@ -501,30 +551,114 @@ export default function HealthAlertsView({ userRole }) {
 
         <div
           onClick={() => {
-            setSeverityFilter("Media");
+            setReviewedFilter("unreviewed");
+            setSeverityFilter("");
+            setRelevanceFilter("all");
             setPage(1);
           }}
           style={{
             background: "var(--bg-surface)",
-            border: severityFilter === "Media" ? "2px solid #d97706" : "1px solid var(--border)",
+            border: reviewedFilter === "unreviewed" && !severityFilter ? "2px solid var(--corp-green)" : "1px solid var(--border)",
             borderRadius: "14px",
             padding: "1rem 1.15rem",
             cursor: "pointer",
           }}
         >
-          <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#92400e", textTransform: "uppercase" }}>
-            {t("health_alerts.kpi_medium_low") || "Media / Baja"}
+          <div style={{ fontSize: "0.76rem", fontWeight: 800, color: "var(--text-muted)", textTransform: "uppercase" }}>
+            {t("health_alerts.kpi_pending") || "Pendientes de revisar"}
           </div>
-          <div style={{ fontSize: "1.65rem", fontWeight: 800, color: "#b45309", marginTop: "0.2rem" }}>
-            {stats.bySeverity?.Media || 0}{" "}
-            <span style={{ fontSize: "1rem", color: "#64748b", fontWeight: 700 }}>
-              / {stats.bySeverity?.Baja || 0}
-            </span>
+          <div style={{ fontSize: "1.65rem", fontWeight: 800, color: "#0f172a", marginTop: "0.2rem" }}>
+            {stats.unreviewed}
           </div>
           <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginTop: "0.15rem" }}>
-            {t("health_alerts.kpi_preventive") || "Avisos preventivos e informativos"}
+            {t("health_alerts.kpi_reviewed_count") || "Revisadas"}: {stats.reviewed}
           </div>
         </div>
+
+        <div
+          onClick={resetFilters}
+          style={{
+            background: "var(--bg-surface)",
+            border: "1px solid var(--border)",
+            borderRadius: "14px",
+            padding: "1rem 1.15rem",
+            cursor: "pointer",
+          }}
+        >
+          <div style={{ fontSize: "0.76rem", fontWeight: 800, color: "var(--text-muted)", textTransform: "uppercase" }}>
+            {t("health_alerts.kpi_total") || "Total alertas"}
+          </div>
+          <div style={{ fontSize: "1.65rem", fontWeight: 800, color: "var(--text-main)", marginTop: "0.2rem" }}>
+            {stats.total}
+          </div>
+          <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", marginTop: "0.15rem" }}>
+            AESAN: {stats.bySource?.AESAN || 0} · RASFF: {stats.bySource?.RASFF || 0}
+          </div>
+        </div>
+      </div>
+
+      {/* Relevance Quick Tabs */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+        {[
+          {
+            key: "all",
+            label: t("health_alerts.tab_all") || "Todas las alertas",
+            count: stats.total,
+            accentBg: "var(--corp-green)",
+          },
+          {
+            key: "relevant",
+            label: t("health_alerts.tab_relevant") || "Relevantes para mi negocio",
+            count: stats.relevantTotal,
+            accentBg: "#ea580c",
+          },
+          {
+            key: "high",
+            label: t("health_alerts.tab_direct_impact") || "Posible impacto directo",
+            count: stats.highRelevance,
+            accentBg: "#dc2626",
+          },
+        ].map((tab) => {
+          const isActive = relevanceFilter === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setRelevanceFilter(tab.key);
+                setPage(1);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                padding: "0.55rem 1rem",
+                borderRadius: "999px",
+                border: isActive ? `1px solid ${tab.accentBg}` : "1px solid var(--border)",
+                background: isActive ? tab.accentBg : "var(--bg-surface)",
+                color: isActive ? "#ffffff" : "var(--text-main)",
+                fontWeight: 700,
+                fontSize: "0.84rem",
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              <span>{tab.label}</span>
+              <span
+                style={{
+                  background: isActive ? "rgba(255,255,255,0.22)" : "#f1f5f9",
+                  color: isActive ? "#ffffff" : "#334155",
+                  padding: "0.1rem 0.5rem",
+                  borderRadius: "999px",
+                  fontSize: "0.75rem",
+                  fontWeight: 800,
+                }}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Filters Toolbar */}
@@ -540,7 +674,6 @@ export default function HealthAlertsView({ userRole }) {
           alignItems: "center",
         }}
       >
-        {/* Text search */}
         <div style={{ position: "relative", flex: "1 1 260px", minWidth: "220px" }}>
           <Search
             size={16}
@@ -585,7 +718,6 @@ export default function HealthAlertsView({ userRole }) {
           )}
         </div>
 
-        {/* Severity filter */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
           <Filter size={15} style={{ color: "var(--text-muted)" }} />
           <select
@@ -604,7 +736,6 @@ export default function HealthAlertsView({ userRole }) {
           </select>
         </div>
 
-        {/* Source filter */}
         <select
           className="input-field"
           value={sourceFilter}
@@ -619,7 +750,6 @@ export default function HealthAlertsView({ userRole }) {
           <option value="RASFF">RASFF</option>
         </select>
 
-        {/* Review status filter */}
         <select
           className="input-field"
           value={reviewedFilter}
@@ -690,15 +820,26 @@ export default function HealthAlertsView({ userRole }) {
         >
           <ShieldAlert size={36} style={{ margin: "0 auto 0.75rem auto", opacity: 0.45 }} />
           <div style={{ fontWeight: 700, fontSize: "1rem", color: "var(--text-main)" }}>
-            {hasActiveFilters
+            {relevanceFilter !== "all"
+              ? t("health_alerts.empty_relevant") ||
+                "No se han detectado coincidencias automáticas con tus recetas, entradas o elaboraciones."
+              : hasActiveFilters
               ? t("health_alerts.empty_filtered") || "No se encontraron alertas con los filtros seleccionados."
               : t("health_alerts.empty_all") || "Todavía no hay alertas sanitarias registradas."}
           </div>
-          {!hasActiveFilters && (userRole === "CLIENT" || userRole === "ADMIN") && (
-            <p style={{ fontSize: "0.86rem", marginTop: "0.4rem" }}>
-              {t("health_alerts.empty_hint") ||
-                "Puedes esperar a la actualización automática diaria de las 06:00 o pulsar en «Actualizar alertas» para cargar las más recientes ahora."}
+          {relevanceFilter !== "all" ? (
+            <p style={{ fontSize: "0.84rem", marginTop: "0.45rem", maxWidth: "600px", marginInline: "auto" }}>
+              {t("health_alerts.empty_relevant_disclaimer") ||
+                "Recuerda que esto no garantiza ausencia de afectación: revisa también «Todas las alertas» si utilizas ingredientes con otras denominaciones o lotes no registrados."}
             </p>
+          ) : (
+            !hasActiveFilters &&
+            (userRole === "CLIENT" || userRole === "ADMIN") && (
+              <p style={{ fontSize: "0.86rem", marginTop: "0.4rem" }}>
+                {t("health_alerts.empty_hint") ||
+                  "Puedes esperar a la actualización automática diaria de las 06:00 o pulsar en «Actualizar alertas» para cargar las más recientes ahora."}
+              </p>
+            )
           )}
         </div>
       ) : (
@@ -707,13 +848,22 @@ export default function HealthAlertsView({ userRole }) {
             const sevStyle = SEVERITY_STYLES[alert.severity] || SEVERITY_STYLES.Baja;
             const srcStyle = SOURCE_STYLES[alert.source] || SOURCE_STYLES.AESAN;
             const SevIcon = sevStyle.Icon;
+            const matchInfo = alert.matchInfo;
+            const hasMatches = matchInfo && matchInfo.relevance !== "none";
+            const isMatchOpen = Boolean(expandedMatches[alert.id]);
 
             return (
               <article
                 key={alert.id}
                 style={{
                   background: alert.isReviewed ? "#fafafa" : "var(--bg-surface)",
-                  border: `1px solid ${alert.isReviewed ? "var(--border)" : sevStyle.border}`,
+                  border: `1px solid ${
+                    alert.isReviewed
+                      ? "var(--border)"
+                      : matchInfo?.relevance === "high"
+                      ? "#fb923c"
+                      : sevStyle.border
+                  }`,
                   borderLeft: `5px solid ${alert.isReviewed ? "#94a3b8" : sevStyle.accent}`,
                   borderRadius: "14px",
                   padding: "1.2rem 1.35rem",
@@ -783,6 +933,64 @@ export default function HealthAlertsView({ userRole }) {
                     >
                       {alert.reference}
                     </span>
+
+                    {matchInfo?.relevance === "high" && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.3rem",
+                          padding: "0.24rem 0.65rem",
+                          borderRadius: "999px",
+                          fontSize: "0.75rem",
+                          fontWeight: 800,
+                          background: "#ffedd5",
+                          color: "#9a3412",
+                          border: "1px solid #fdba74",
+                        }}
+                      >
+                        <Crosshair size={13} />
+                        {t("health_alerts.badge_direct_impact") || "Posible impacto en tu negocio"}
+                      </span>
+                    )}
+
+                    {matchInfo?.relevance === "medium" && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.3rem",
+                          padding: "0.24rem 0.65rem",
+                          borderRadius: "999px",
+                          fontSize: "0.75rem",
+                          fontWeight: 700,
+                          background: "#fef9c3",
+                          color: "#854d0e",
+                          border: "1px solid #fde047",
+                        }}
+                      >
+                        <Crosshair size={13} />
+                        {t("health_alerts.badge_preventive_match") || "Revisión preventiva en tu negocio"}
+                      </span>
+                    )}
+
+                    {alert.isBorderRejection && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          padding: "0.22rem 0.55rem",
+                          borderRadius: "999px",
+                          fontSize: "0.72rem",
+                          fontWeight: 700,
+                          background: "#f1f5f9",
+                          color: "#475569",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        {t("health_alerts.badge_border_rejection") || "Rechazo en frontera"}
+                      </span>
+                    )}
 
                     {alert.isReviewed && (
                       <span
@@ -856,6 +1064,418 @@ export default function HealthAlertsView({ userRole }) {
                     </div>
                   )}
                 </div>
+
+                {/* Business Match Panel (Phase 1) */}
+                {hasMatches ? (
+                  <div
+                    style={{
+                      background: matchInfo.relevance === "high" ? "#fff7ed" : "#fefce8",
+                      border: `1px solid ${matchInfo.relevance === "high" ? "#fdba74" : "#fde047"}`,
+                      borderRadius: "12px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleMatchPanel(alert.id)}
+                      style={{
+                        width: "100%",
+                        background: "transparent",
+                        border: "none",
+                        padding: "0.7rem 0.95rem",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.45rem" }}>
+                        <Crosshair
+                          size={15}
+                          style={{ color: matchInfo.relevance === "high" ? "#c2410c" : "#a16207" }}
+                        />
+                        <strong
+                          style={{
+                            fontSize: "0.84rem",
+                            color: matchInfo.relevance === "high" ? "#9a3412" : "#854d0e",
+                          }}
+                        >
+                          {t("health_alerts.matches_header") || "Coincidencias detectadas en tu negocio"}:
+                        </strong>
+
+                        {matchInfo.counts.goodsReceipts > 0 && (
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              fontWeight: 700,
+                              background: "#ffffff",
+                              border: "1px solid #fed7aa",
+                              color: "#9a3412",
+                              padding: "0.15rem 0.5rem",
+                              borderRadius: "999px",
+                            }}
+                          >
+                            {matchInfo.counts.goodsReceipts} {t("health_alerts.matches_goods_receipts") || "entrada(s)"}
+                          </span>
+                        )}
+                        {matchInfo.counts.recipes > 0 && (
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              fontWeight: 700,
+                              background: "#ffffff",
+                              border: "1px solid #fde68a",
+                              color: "#854d0e",
+                              padding: "0.15rem 0.5rem",
+                              borderRadius: "999px",
+                            }}
+                          >
+                            {matchInfo.counts.recipes} {t("health_alerts.matches_recipes") || "receta(s)"}
+                          </span>
+                        )}
+                        {matchInfo.counts.elaborations > 0 && (
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              fontWeight: 700,
+                              background: "#ffffff",
+                              border: "1px solid #fed7aa",
+                              color: "#9a3412",
+                              padding: "0.15rem 0.5rem",
+                              borderRadius: "999px",
+                            }}
+                          >
+                            {matchInfo.counts.elaborations} {t("health_alerts.matches_elaborations") || "elaboración(es)"}
+                          </span>
+                        )}
+                        {matchInfo.counts.goodsForSale > 0 && (
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              fontWeight: 700,
+                              background: "#ffffff",
+                              border: "1px solid #fed7aa",
+                              color: "#9a3412",
+                              padding: "0.15rem 0.5rem",
+                              borderRadius: "999px",
+                            }}
+                          >
+                            {matchInfo.counts.goodsForSale} {t("health_alerts.matches_goods_for_sale") || "en venta"}
+                          </span>
+                        )}
+                        {matchInfo.counts.allergenWarnings > 0 && (
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              fontWeight: 800,
+                              background: "#fee2e2",
+                              border: "1px solid #fca5a5",
+                              color: "#991b1b",
+                              padding: "0.15rem 0.55rem",
+                              borderRadius: "999px",
+                            }}
+                          >
+                            ⚠ {matchInfo.counts.allergenWarnings}{" "}
+                            {t("health_alerts.matches_allergen_warnings") || "aviso(s) alérgenos"}
+                          </span>
+                        )}
+                      </div>
+
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.25rem",
+                          fontSize: "0.78rem",
+                          fontWeight: 700,
+                          color: matchInfo.relevance === "high" ? "#9a3412" : "#854d0e",
+                        }}
+                      >
+                        {isMatchOpen
+                          ? t("health_alerts.hide_details") || "Ocultar detalle"
+                          : t("health_alerts.show_details") || "Ver detalle"}
+                        {isMatchOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                      </span>
+                    </button>
+
+                    {isMatchOpen && (
+                      <div
+                        style={{
+                          padding: "0.75rem 0.95rem 0.9rem 0.95rem",
+                          borderTop: `1px solid ${matchInfo.relevance === "high" ? "#fed7aa" : "#fef08a"}`,
+                          background: "rgba(255,255,255,0.7)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.7rem",
+                          fontSize: "0.82rem",
+                        }}
+                      >
+                        {/* Matched Goods Receipts */}
+                        {matchInfo.matches.goodsReceipts?.length > 0 && (
+                          <div>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.35rem",
+                                fontWeight: 800,
+                                color: "#9a3412",
+                                marginBottom: "0.35rem",
+                              }}
+                            >
+                              <Truck size={14} />
+                              {t("health_alerts.section_goods_receipts") || "Entradas de mercancía recientes (últimos 90 días)"}
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                              {matchInfo.matches.goodsReceipts.map((gr) => (
+                                <div
+                                  key={gr.id}
+                                  style={{
+                                    background: "#ffffff",
+                                    border: "1px solid #fed7aa",
+                                    borderRadius: "8px",
+                                    padding: "0.4rem 0.65rem",
+                                    display: "flex",
+                                    flexWrap: "wrap",
+                                    justifyContent: "space-between",
+                                    gap: "0.4rem",
+                                  }}
+                                >
+                                  <span>
+                                    <strong>{gr.productName}</strong>
+                                    {gr.lote ? ` · Lote: ${gr.lote}` : ""}
+                                    {gr.providerName ? ` · ${gr.providerName}` : ""}
+                                    {gr.warehouseName ? ` · ${gr.warehouseName}` : ""}
+                                  </span>
+                                  <span style={{ color: "var(--text-muted)", fontSize: "0.77rem" }}>
+                                    {formatDate(gr.date)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Matched Elaborations */}
+                        {matchInfo.matches.elaborations?.length > 0 && (
+                          <div>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.35rem",
+                                fontWeight: 800,
+                                color: "#9a3412",
+                                marginBottom: "0.35rem",
+                              }}
+                            >
+                              <ClipboardList size={14} />
+                              {t("health_alerts.section_elaborations") || "Elaboraciones recientes (últimos 90 días)"}
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                              {matchInfo.matches.elaborations.map((el) => (
+                                <div
+                                  key={el.id}
+                                  style={{
+                                    background: "#ffffff",
+                                    border: "1px solid #fed7aa",
+                                    borderRadius: "8px",
+                                    padding: "0.4rem 0.65rem",
+                                    display: "flex",
+                                    flexWrap: "wrap",
+                                    justifyContent: "space-between",
+                                    gap: "0.4rem",
+                                  }}
+                                >
+                                  <span>
+                                    <strong>{el.recipeName || el.name}</strong> ({el.name})
+                                    {el.matchedLots?.length > 0
+                                      ? ` · ⚠ Lote: ${el.matchedLots.join(", ")}`
+                                      : el.matchedIngredients?.length > 0
+                                      ? ` · Ing.: ${el.matchedIngredients.join(", ")}`
+                                      : ""}
+                                    {el.warehouseName ? ` · ${el.warehouseName}` : ""}
+                                  </span>
+                                  <span style={{ color: "var(--text-muted)", fontSize: "0.77rem" }}>
+                                    {formatDate(el.date)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Matched Recipes */}
+                        {matchInfo.matches.recipes?.length > 0 && (
+                          <div>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.35rem",
+                                fontWeight: 800,
+                                color: "#854d0e",
+                                marginBottom: "0.35rem",
+                              }}
+                            >
+                              <ChefHat size={14} />
+                              {t("health_alerts.section_recipes") || "Recetas e ingredientes relacionados"}
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                              {matchInfo.matches.recipes.map((rec) => (
+                                <div
+                                  key={rec.id}
+                                  style={{
+                                    background: "#ffffff",
+                                    border: "1px solid #fde68a",
+                                    borderRadius: "8px",
+                                    padding: "0.4rem 0.65rem",
+                                    display: "flex",
+                                    flexWrap: "wrap",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                    gap: "0.4rem",
+                                  }}
+                                >
+                                  <span>
+                                    <strong>{rec.name}</strong>
+                                    {rec.matchedIngredients?.length > 0
+                                      ? ` · ${rec.matchedIngredients.join(", ")}`
+                                      : ""}
+                                  </span>
+                                  {rec.missingAllergens?.length > 0 && (
+                                    <span
+                                      style={{
+                                        background: "#fee2e2",
+                                        color: "#991b1b",
+                                        border: "1px solid #fca5a5",
+                                        padding: "0.12rem 0.5rem",
+                                        borderRadius: "999px",
+                                        fontSize: "0.73rem",
+                                        fontWeight: 800,
+                                      }}
+                                    >
+                                      {t("health_alerts.missing_allergen_warning") ||
+                                        "Alérgeno no declarado en receta"}:{" "}
+                                      {rec.missingAllergens.map(getAllergenLabel).join(", ")}
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Matched Goods For Sale */}
+                        {matchInfo.matches.goodsForSale?.length > 0 && (
+                          <div>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.35rem",
+                                fontWeight: 800,
+                                color: "#9a3412",
+                                marginBottom: "0.35rem",
+                              }}
+                            >
+                              <ShoppingBag size={14} />
+                              {t("health_alerts.section_goods_for_sale") || "Productos en venta directa"}
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                              {matchInfo.matches.goodsForSale.map((g) => (
+                                <span
+                                  key={g.id}
+                                  style={{
+                                    background: "#ffffff",
+                                    border: "1px solid #fed7aa",
+                                    borderRadius: "8px",
+                                    padding: "0.28rem 0.6rem",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {g.name}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Matched Providers */}
+                        {matchInfo.matches.providers?.length > 0 && (
+                          <div>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "0.35rem",
+                                fontWeight: 800,
+                                color: "#9a3412",
+                                marginBottom: "0.35rem",
+                              }}
+                            >
+                              <Building2 size={14} />
+                              {t("health_alerts.section_providers") || "Proveedores coincidentes"}
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                              {matchInfo.matches.providers.map((p) => (
+                                <span
+                                  key={p.id}
+                                  style={{
+                                    background: "#ffffff",
+                                    border: "1px solid #fed7aa",
+                                    borderRadius: "8px",
+                                    padding: "0.28rem 0.6rem",
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {p.name} ({p.matchedBy})
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Short inline disclaimer inside match box */}
+                        <div
+                          style={{
+                            fontSize: "0.74rem",
+                            color: "#64748b",
+                            fontStyle: "italic",
+                            paddingTop: "0.25rem",
+                            borderTop: "1px dashed #e2e8f0",
+                          }}
+                        >
+                          {t("health_alerts.match_inline_disclaimer") ||
+                            "Cruce automático orientativo: verifica siempre físicamente marcas, lotes, caducidades y la ficha oficial antes de tomar decisiones."}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      fontSize: "0.77rem",
+                      color: "#64748b",
+                      background: "#f8fafc",
+                      border: "1px dashed #e2e8f0",
+                      borderRadius: "9px",
+                      padding: "0.45rem 0.75rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.4rem",
+                    }}
+                  >
+                    <Info size={13} style={{ flexShrink: 0 }} />
+                    <span>
+                      {t("health_alerts.no_auto_match_disclaimer") ||
+                        "Sin coincidencias automáticas en tus registros recientes (comprueba igualmente si trabajas productos o ingredientes similares bajo otro nombre)."}
+                    </span>
+                  </div>
+                )}
 
                 {/* Structured Metadata Pills */}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>

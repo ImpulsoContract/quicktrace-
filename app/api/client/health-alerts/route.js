@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import {
+  loadClientMatchingContext,
+  evaluateAlertAgainstClient,
+} from "@/lib/health-alerts/matchingEngine";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +34,10 @@ export async function GET(req) {
     const severity = (searchParams.get("severity") || "").trim();
     const source = (searchParams.get("source") || "").trim().toUpperCase();
     const reviewedFilter = (searchParams.get("reviewed") || "all").trim().toLowerCase();
+    const relevanceFilter = (searchParams.get("relevance") || "all").trim().toLowerCase();
     const search = (searchParams.get("search") || "").trim();
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "25", 10) || 25));
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20", 10) || 20));
 
     const where = {};
 
@@ -77,16 +82,26 @@ export async function GET(req) {
     }
 
     const [
-      filteredTotal,
-      alerts,
-      totalAll,
-      reviewedCount,
-      highUnreviewedCount,
-      severityGroups,
-      sourceGroups,
+      matchingCtx,
+      allRecentAlertsForStats,
+      filteredAlertsRaw,
       lastSyncLog,
     ] = await Promise.all([
-      prisma.healthAlert.count({ where }),
+      loadClientMatchingContext(profileId, { lookbackDays: 90 }),
+      prisma.healthAlert.findMany({
+        include: {
+          reviews: {
+            where: { clientProfileId: profileId },
+            take: 1,
+          },
+        },
+        orderBy: [
+          { publishedAt: { sort: "desc", nulls: "last" } },
+          { capturedAt: "desc" },
+          { id: "desc" },
+        ],
+        take: 400,
+      }),
       prisma.healthAlert.findMany({
         where,
         include: {
@@ -100,50 +115,51 @@ export async function GET(req) {
           { capturedAt: "desc" },
           { id: "desc" },
         ],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.healthAlert.count(),
-      prisma.healthAlertReview.count({
-        where: { clientProfileId: profileId, reviewed: true },
-      }),
-      prisma.healthAlert.count({
-        where: {
-          severity: "Alta",
-          NOT: {
-            reviews: {
-              some: {
-                clientProfileId: profileId,
-                reviewed: true,
-              },
-            },
-          },
-        },
-      }),
-      prisma.healthAlert.groupBy({
-        by: ["severity"],
-        _count: { _all: true },
-      }),
-      prisma.healthAlert.groupBy({
-        by: ["source"],
-        _count: { _all: true },
+        take: 400,
       }),
       prisma.healthAlertSyncLog.findFirst({
         orderBy: { startedAt: "desc" },
       }),
     ]);
 
+    // Evaluate all recent alerts once (cached by alert.id) for consistent stats + filtering
+    const matchByAlertId = new Map();
     const bySeverity = { Alta: 0, Media: 0, Baja: 0 };
-    for (const g of severityGroups) {
-      if (g.severity in bySeverity) bySeverity[g.severity] = g._count._all;
-    }
-
     const bySource = { AESAN: 0, RASFF: 0 };
-    for (const g of sourceGroups) {
-      if (g.source in bySource) bySource[g.source] = g._count._all;
+    let reviewedCount = 0;
+    let highUnreviewedCount = 0;
+    let relevantTotal = 0;
+    let highRelevance = 0;
+    let mediumRelevance = 0;
+    let relevantUnreviewed = 0;
+
+    for (const a of allRecentAlertsForStats) {
+      const matchInfo = evaluateAlertAgainstClient(a, matchingCtx);
+      matchByAlertId.set(a.id, matchInfo);
+
+      const isRev = Boolean(a.reviews?.[0]?.reviewed);
+      if (isRev) reviewedCount++;
+      if (a.severity in bySeverity) bySeverity[a.severity]++;
+      if (a.source in bySource) bySource[a.source]++;
+      if (a.severity === "Alta" && !isRev) highUnreviewedCount++;
+
+      if (matchInfo.relevance === "high") {
+        highRelevance++;
+        relevantTotal++;
+        if (!isRev) relevantUnreviewed++;
+      } else if (matchInfo.relevance === "medium") {
+        mediumRelevance++;
+        relevantTotal++;
+        if (!isRev) relevantUnreviewed++;
+      }
     }
 
-    const formatted = alerts.map((alert) => {
+    const totalAll = allRecentAlertsForStats.length;
+
+    // Attach matchInfo to filtered alerts & apply relevance filter
+    let enriched = filteredAlertsRaw.map((alert) => {
+      const matchInfo =
+        matchByAlertId.get(alert.id) || evaluateAlertAgainstClient(alert, matchingCtx);
       const review = alert.reviews?.[0] || null;
       return {
         id: alert.id,
@@ -162,27 +178,61 @@ export async function GET(req) {
         severity: alert.severity,
         severityReason: alert.severityReason,
         severity_reason: alert.severityReason,
+        matchKeywords: alert.matchKeywords || [],
+        brands: alert.brands || [],
+        affectedLots: alert.affectedLots || [],
+        affectedAllergens: alert.affectedAllergens || [],
+        distributionCountries: alert.distributionCountries || [],
+        isBorderRejection: Boolean(alert.isBorderRejection),
         isReviewed: Boolean(review?.reviewed),
         reviewedAt: review?.reviewed ? review.reviewedAt : null,
         reviewedByName: review?.reviewed ? review.reviewedByName : null,
         reviewNotes: review?.notes || null,
+        matchInfo,
       };
     });
 
+    if (relevanceFilter === "relevant") {
+      enriched = enriched.filter((a) => a.matchInfo.relevance !== "none");
+      enriched.sort((a, b) => {
+        if (b.matchInfo.score !== a.matchInfo.score) return b.matchInfo.score - a.matchInfo.score;
+        const da = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+        const db = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+        return db - da;
+      });
+    } else if (relevanceFilter === "high") {
+      enriched = enriched.filter((a) => a.matchInfo.relevance === "high");
+      enriched.sort((a, b) => {
+        if (b.matchInfo.score !== a.matchInfo.score) return b.matchInfo.score - a.matchInfo.score;
+        const da = a.publishedAt ? new Date(a.publishedAt).getTime() : 0;
+        const db = b.publishedAt ? new Date(b.publishedAt).getTime() : 0;
+        return db - da;
+      });
+    }
+
+    const filteredTotal = enriched.length;
+    const totalPages = Math.max(1, Math.ceil(filteredTotal / limit));
+    const safePage = Math.min(page, totalPages);
+    const paged = enriched.slice((safePage - 1) * limit, safePage * limit);
+
     return NextResponse.json({
       success: true,
-      data: formatted,
+      data: paged,
       pagination: {
-        page,
+        page: safePage,
         limit,
         total: filteredTotal,
-        totalPages: Math.max(1, Math.ceil(filteredTotal / limit)),
+        totalPages,
       },
       stats: {
         total: totalAll,
         reviewed: reviewedCount,
         unreviewed: Math.max(0, totalAll - reviewedCount),
         highUnreviewed: highUnreviewedCount,
+        relevantTotal,
+        highRelevance,
+        mediumRelevance,
+        relevantUnreviewed,
         bySeverity,
         bySource,
       },
