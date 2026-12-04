@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/schedules/health-alerts/route.js": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "daily-health-alerts": {
+      "schedule": "0 6 * * *",
+      "timezone": "Europe/Madrid",
+      "function": "api/schedules/health-alerts"
+    }
+  }
+}

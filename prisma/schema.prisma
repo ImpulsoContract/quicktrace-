@@ -171,6 +171,7 @@ model ClientProfile {
 
   taskAlerts                  TaskAlert[]
   packagingComponents         PackagingComponent[]
+  healthAlertReviews          HealthAlertReview[]
 }
 
 model Customer {
@@ -989,4 +990,81 @@ model TaskAlert {
   updatedAt       DateTime      @updatedAt
 
   @@index([clientProfileId])
+}
+
+model HealthAlert {
+  id              Int       @id @default(autoincrement())
+  source          String    // "AESAN" | "RASFF"
+  reference       String    // Identificador / referencia oficial de la fuente
+  dedupeKey       String    @unique // Clave normalizada de deduplicación (fuente + referencia/URL)
+  sourceUrl       String    @unique // URL oficial de la alerta
+  publishedAt     DateTime? // Fecha de publicación en la fuente oficial
+  capturedAt      DateTime  @default(now()) // Fecha de captura por la tarea programada
+
+  title           String    // Título / producto normalizado
+  product         String?   @db.Text // Producto(s) afectado(s) y marcas si consta
+  productCategory String?   // Categoría del producto
+  hazard          String?   @db.Text // Peligro / motivo sanitario
+  originCountry   String?   // País de origen
+  lotInfo         String?   @db.Text // Información de lotes / fechas de caducidad si consta
+
+  summary         String    @db.Text // Resumen generado por Gemini
+  severity        String    // "Alta" | "Media" | "Baja"
+  severityReason  String    @db.Text // Motivo de la gravedad asignada (severity_reason)
+
+  rawPayload      Json?     // Datos originales capturados para auditoría/reprocesado
+
+  reviews         HealthAlertReview[]
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([source, reference])
+  @@index([source])
+  @@index([severity])
+  @@index([publishedAt])
+  @@index([capturedAt])
+}
+
+model HealthAlertReview {
+  id               Int           @id @default(autoincrement())
+  alertId          Int
+  alert            HealthAlert   @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  clientProfileId  Int
+  clientProfile    ClientProfile @relation(fields: [clientProfileId], references: [id], onDelete: Cascade)
+
+  reviewed         Boolean       @default(true)
+  reviewedAt       DateTime      @default(now())
+  reviewedByUserId Int?
+  reviewedByName   String?
+  notes            String?       @db.Text
+
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@unique([alertId, clientProfileId])
+  @@index([clientProfileId])
+  @@index([alertId])
+}
+
+model HealthAlertSyncLog {
+  id                Int       @id @default(autoincrement())
+  executionId       String?   @unique // Clave de idempotencia (executionId de Vercel Schedules)
+  triggerSource     String    @default("SCHEDULE") // "SCHEDULE" | "MANUAL" | "ADMIN"
+  status            String    @default("RUNNING") // "RUNNING" | "SUCCESS" | "PARTIAL" | "ERROR"
+  startedAt         DateTime  @default(now())
+  finishedAt        DateTime?
+
+  fetchedAesan      Int       @default(0)
+  fetchedRasff      Int       @default(0)
+  createdCount      Int       @default(0)
+  skippedDuplicates Int       @default(0)
+  failedCount       Int       @default(0)
+  errors            Json?     // Lista estructurada de errores por etapa/fuente
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([startedAt])
+  @@index([status])
 }

@@ -39,6 +39,7 @@ import ManageWarehousesModal from "@/components/ManageWarehousesModal";
 import AssignWarehouseModal from "@/components/AssignWarehouseModal";
 import ElaborationPackagingModal from "@/components/ElaborationPackagingModal";
 import PackagingComponentsManager from "@/components/PackagingComponentsManager";
+import HealthAlertsView from "@/components/HealthAlertsView";
 import SearchableRecipeSelect from "@/components/SearchableRecipeSelect";
 import SelectWarehousesPdfModal from "@/components/SelectWarehousesPdfModal";
 import LinkGoodsIngredientModal from "@/components/LinkGoodsIngredientModal";
@@ -6884,6 +6885,13 @@ export default function ClientDashboard() {
               />
             )}
 
+            <SidebarBtn 
+              icon={<ShieldAlert size={20} />} 
+              label={t('sidebar.health_alerts') || "Alertas sanitarias"} 
+              active={activeTab === "alertas-sanitarias"} 
+              onClick={() => { setActiveTab("alertas-sanitarias"); setSelectedRecipe(null); setSelectedRecords([]); if(window.innerWidth <= 1024) setIsSidebarOpen(false); }} 
+            />
+
             {session?.user?.role !== "WORKER" && (
               <SidebarBtn 
                 icon={<Settings size={20} />} 
@@ -11011,6 +11019,10 @@ export default function ClientDashboard() {
                   }}
                 />
               </div>
+            </div>
+          ) : activeTab === 'alertas-sanitarias' ? (
+            <div style={{ animation: 'fadeIn 0.5s ease' }}>
+              <HealthAlertsView userRole={session?.user?.role} />
             </div>
           ) : activeTab === 'resumen' ? (
             <SummaryView />
