@@ -16,6 +16,7 @@ import { signIn, signOut } from "next-auth/react";
 
 import Image from "next/image";
 import { useI18n } from "@/lib/i18n/I18nContext";
+import AdminMcpPanel from "@/components/AdminMcpPanel";
 
 export default function AdminDashboard() {
   const { t, locale } = useI18n();
@@ -556,6 +557,10 @@ export default function AdminDashboard() {
               icon={<Globe size={20} />} label={t('admin.sidebar.affiliates')} 
               active={activeTab === 'affiliates'} onClick={() => { setActiveTab('affiliates'); if(window.innerWidth <= 1024) setIsSidebarOpen(false); }} 
             />
+            <SidebarBtn 
+              icon={<ShieldCheck size={20} />} label="MCP Admin" 
+              active={activeTab === 'mcp'} onClick={() => { setActiveTab('mcp'); if(window.innerWidth <= 1024) setIsSidebarOpen(false); }} 
+            />
           </nav>
 
           <div style={{ padding: '1.5rem', borderTop: '1px solid var(--border)' }}>
@@ -568,7 +573,16 @@ export default function AdminDashboard() {
             </div>
             
             <button 
-              onClick={() => signOut({ callbackUrl: '/login' })}
+              onClick={async () => {
+                try {
+                  await fetch('/api/admin/mcp/sessions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ revokeAll: true }),
+                  });
+                } catch {}
+                signOut({ callbackUrl: '/login' });
+              }}
               style={{ width: '100%', background: '#fef2f2', border: '1px solid #fee2e2', color: '#dc2626', padding: '0.5rem', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '0.8rem', fontWeight: '700' }}
             >
               <LogOut size={16} /> {t('admin.sidebar.logout')}
@@ -1113,6 +1127,8 @@ export default function AdminDashboard() {
             />
           ) : activeTab === "coupons" ? (
             <CouponsTab plans={plans} />
+          ) : activeTab === "mcp" ? (
+            <AdminMcpPanel />
           ) : (
             <PlansTab plans={plans} loading={plansLoading} onRefresh={fetchPlans} />
           )}

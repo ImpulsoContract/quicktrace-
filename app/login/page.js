@@ -37,9 +37,18 @@ export default function LoginPage() {
         // Obtener la sesión para conocer el rol
         const response = await fetch("/api/auth/session");
         const session = await response.json();
-        
+
+        const params = new URLSearchParams(window.location.search);
+        const rawCallback = params.get("callbackUrl") || "";
+        const safeCallback =
+          rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+            ? rawCallback
+            : "";
+
         if (session?.user?.role === "ADMIN") {
-          router.push("/admin");
+          router.push(safeCallback || "/admin");
+        } else if (safeCallback && !safeCallback.startsWith("/admin") && !safeCallback.startsWith("/oauth/admin")) {
+          router.push(safeCallback);
         } else {
           router.push("/dashboard");
         }

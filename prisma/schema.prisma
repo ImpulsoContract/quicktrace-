@@ -24,11 +24,14 @@ model User {
   updatedAt          DateTime  @updatedAt
   lastLogin          DateTime?
   lastLoginLanguage  String?
-  termsAcceptedAt    DateTime?
-  pendingTermsUpdate Boolean   @default(false)
+  termsAcceptedAt       DateTime?
+  pendingTermsUpdate    Boolean   @default(false)
+  adminSessionRevokedAt DateTime?
 
-  clientProfile ClientProfile?
-  worker        Worker?
+  clientProfile  ClientProfile?
+  worker         Worker?
+  mcpOAuthCodes  McpOAuthCode[]
+  mcpOAuthTokens McpOAuthToken[]
 }
 
 model ClientProfile {
@@ -1077,4 +1080,56 @@ model HealthAlertSyncLog {
 
   @@index([startedAt])
   @@index([status])
+}
+
+model McpOAuthClient {
+  id                      Int      @id @default(autoincrement())
+  clientId                String   @unique
+  clientName              String?
+  redirectUris            String[] @default([])
+  grantTypes              String[] @default(["authorization_code", "refresh_token"])
+  tokenEndpointAuthMethod String   @default("none")
+
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+model McpOAuthCode {
+  id                  Int       @id @default(autoincrement())
+  codeHash            String    @unique
+  clientId            String
+  userId              Int
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redirectUri         String
+  scope               String    @default("admin:read admin:alerts:sync")
+  codeChallenge       String
+  codeChallengeMethod String    @default("S256")
+  resource            String?
+  expiresAt           DateTime
+  consumedAt          DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([userId])
+  @@index([clientId])
+}
+
+model McpOAuthToken {
+  id               Int       @id @default(autoincrement())
+  accessTokenHash  String    @unique
+  refreshTokenHash String?   @unique
+  clientId         String
+  clientName       String?
+  userId           Int
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope            String    @default("admin:read admin:alerts:sync")
+  resource         String?
+  expiresAt        DateTime
+  refreshExpiresAt DateTime?
+  lastUsedAt       DateTime?
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([userId])
+  @@index([clientId])
+  @@index([revokedAt])
 }
