@@ -360,6 +360,8 @@ const DEFAULT_LABEL_CONFIG = {
     format: 'list'
   },
   fontSize: 14,
+  marginTop: 6,
+  marginHorizontal: 6,
   elementSpacing: 8,
   showAllergenIcons: false,
   columnsCount: 1,
@@ -396,6 +398,20 @@ const mergeLabelConfig = (rawConfig) => {
       width: parseInt(config.dimensions?.width) || 100, 
       height: parseInt(config.dimensions?.height) || 50 
     },
+    marginTop: (() => {
+      if (config.marginTop === "" || config.marginTop === null || config.marginTop === undefined) {
+        return DEFAULT_LABEL_CONFIG.marginTop;
+      }
+      const n = parseInt(config.marginTop, 10);
+      return isNaN(n) || n < 0 ? DEFAULT_LABEL_CONFIG.marginTop : n;
+    })(),
+    marginHorizontal: (() => {
+      if (config.marginHorizontal === "" || config.marginHorizontal === null || config.marginHorizontal === undefined) {
+        return DEFAULT_LABEL_CONFIG.marginHorizontal;
+      }
+      const n = parseInt(config.marginHorizontal, 10);
+      return isNaN(n) || n < 0 ? DEFAULT_LABEL_CONFIG.marginHorizontal : n;
+    })(),
     elementSpacing: (() => {
       if (config.elementSpacing === "" || config.elementSpacing === null || config.elementSpacing === undefined) {
         return DEFAULT_LABEL_CONFIG.elementSpacing;
@@ -3711,12 +3727,26 @@ export default function ClientDashboard() {
     const fontSize = config.fontSize || 14;
     const mmFactor = 0.3528; // Constant to convert points to mm
     const pxToMM = 25.4 / 96; // 1 CSS px ≈ 0.264583 mm
+    const marginTopPx =
+      config.marginTop !== undefined &&
+      config.marginTop !== null &&
+      !isNaN(Number(config.marginTop))
+        ? Math.max(0, Number(config.marginTop))
+        : DEFAULT_LABEL_CONFIG.marginTop;
+    const marginSidePx =
+      config.marginHorizontal !== undefined &&
+      config.marginHorizontal !== null &&
+      !isNaN(Number(config.marginHorizontal))
+        ? Math.max(0, Number(config.marginHorizontal))
+        : DEFAULT_LABEL_CONFIG.marginHorizontal;
     const elementSpacingPx =
       config.elementSpacing !== undefined &&
       config.elementSpacing !== null &&
       !isNaN(Number(config.elementSpacing))
         ? Math.max(0, Number(config.elementSpacing))
         : DEFAULT_LABEL_CONFIG.elementSpacing;
+    const marginTopMM = marginTopPx * pxToMM;
+    const margin = marginSidePx * pxToMM;
     const elementSpacingMM = elementSpacingPx * pxToMM;
     const lineLeadingPt = elementSpacingPx <= 2 ? 0.8 : 2;
     const lineHeightMM = (fontSize + lineLeadingPt) * mmFactor;
@@ -3725,31 +3755,30 @@ export default function ClientDashboard() {
     doc.setFontSize(fontSize);
     doc.setTextColor(0, 0, 0);
 
-    let y = 10;
-    const margin = 5; // mm
     const colGap = 5; // mm gap between columns
+    const isTwoCols = config.columnsCount === 2;
+    const availableWidth = Math.max(4, docWidthMM - (margin * 2));
+    const columnWidth = isTwoCols 
+      ? Math.max(4, (availableWidth - colGap) / 2) 
+      : availableWidth;
+
+    let y = marginTopMM + baselineAscenderMM;
     
     if (config.headerImage) {
       try {
         const imgProps = doc.getImageProperties(config.headerImage);
-        const imgHeightMM = (imgProps.height * docWidthMM) / imgProps.width;
+        const imgHeightMM = (imgProps.height * availableWidth) / imgProps.width;
         let fileType = 'PNG';
         if (config.headerImage.startsWith('data:image/jpeg') || config.headerImage.startsWith('data:image/jpg')) {
           fileType = 'JPEG';
         }
-        doc.addImage(config.headerImage, fileType, 0, 0, docWidthMM, imgHeightMM);
-        y = imgHeightMM + 5;
+        doc.addImage(config.headerImage, fileType, margin, marginTopMM, availableWidth, imgHeightMM);
+        y = marginTopMM + imgHeightMM + elementSpacingMM + baselineAscenderMM;
       } catch (e) {
         console.error("Error drawing header image", e);
       }
     }
     
-    // Precise column calculation
-    const isTwoCols = config.columnsCount === 2;
-    const availableWidth = docWidthMM - (margin * 2);
-    const columnWidth = isTwoCols 
-      ? (availableWidth - colGap) / 2 
-      : availableWidth;
     // Calculate midpoint for horizontal layouts
     const horizontalMidpoint = docWidthMM / 2;
 
@@ -3864,7 +3893,7 @@ export default function ClientDashboard() {
               const iconGapMM = isCompactLabel ? 1 : 1.5;
 
               let iconX = startX;
-              let iconY = Math.max(margin, currentY - baselineAscenderMM);
+              let iconY = Math.max(marginTopMM, currentY - baselineAscenderMM);
 
               targetRecipe.allergens.forEach((aKey) => {
                 if (iconX + iconSizeMM > startX + columnWidth + 0.01 && iconX > startX) {
@@ -4020,7 +4049,7 @@ export default function ClientDashboard() {
               const barcodeWidthMM = 35;
               const barcodeHeightMM = 15;
               const bcrX = startX + (columnWidth - barcodeWidthMM) / 2;
-              const bcrY = Math.max(margin, currentY - baselineAscenderMM);
+              const bcrY = Math.max(marginTopMM, currentY - baselineAscenderMM);
               doc.addImage(barcodeDataUrl, 'JPEG', bcrX, bcrY, barcodeWidthMM, barcodeHeightMM);
               currentY = bcrY + barcodeHeightMM + baselineAscenderMM;
             } catch (err) {
@@ -23842,6 +23871,8 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const parsedMarginTop = parseInt(localConfig.marginTop, 10);
+    const parsedMarginHorizontal = parseInt(localConfig.marginHorizontal, 10);
     const parsedElementSpacing = parseInt(localConfig.elementSpacing, 10);
     onSave({
       ...localConfig,
@@ -23849,6 +23880,14 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
         width: parseInt(localConfig.dimensions?.width, 10) || 100,
         height: parseInt(localConfig.dimensions?.height, 10) || 50
       },
+      marginTop:
+        isNaN(parsedMarginTop) || parsedMarginTop < 0
+          ? DEFAULT_LABEL_CONFIG.marginTop
+          : parsedMarginTop,
+      marginHorizontal:
+        isNaN(parsedMarginHorizontal) || parsedMarginHorizontal < 0
+          ? DEFAULT_LABEL_CONFIG.marginHorizontal
+          : parsedMarginHorizontal,
       elementSpacing:
         isNaN(parsedElementSpacing) || parsedElementSpacing < 0
           ? DEFAULT_LABEL_CONFIG.elementSpacing
@@ -24111,6 +24150,54 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
                   className="input-field" 
                   value={localConfig.dimensions?.height ?? ""}
                   onChange={(e) => setLocalConfig({...localConfig, dimensions: {...(localConfig.dimensions || {}), height: e.target.value === "" ? "" : (parseInt(e.target.value, 10) || "")}})}
+                />
+              </div>
+              <div>
+                <label className="input-label" style={{ fontWeight: '700' }}>
+                  {t('vitrina_labels.margin_top_label') || "Margen superior (px)"}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="150"
+                  step="1"
+                  className="input-field"
+                  value={localConfig.marginTop ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "") {
+                      setLocalConfig({ ...localConfig, marginTop: "" });
+                    } else {
+                      const parsed = parseInt(val, 10);
+                      if (!isNaN(parsed) && parsed >= 0) {
+                        setLocalConfig({ ...localConfig, marginTop: parsed });
+                      }
+                    }
+                  }}
+                />
+              </div>
+              <div>
+                <label className="input-label" style={{ fontWeight: '700' }}>
+                  {t('vitrina_labels.margin_horizontal_label') || "Margen lateral (px)"}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="150"
+                  step="1"
+                  className="input-field"
+                  value={localConfig.marginHorizontal ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "") {
+                      setLocalConfig({ ...localConfig, marginHorizontal: "" });
+                    } else {
+                      const parsed = parseInt(val, 10);
+                      if (!isNaN(parsed) && parsed >= 0) {
+                        setLocalConfig({ ...localConfig, marginHorizontal: parsed });
+                      }
+                    }
+                  }}
                 />
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
