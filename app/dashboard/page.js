@@ -364,6 +364,7 @@ const DEFAULT_LABEL_CONFIG = {
   marginHorizontal: 6,
   elementSpacing: 8,
   showAllergenIcons: false,
+  allergenIconSize: 7,
   columnsCount: 1,
   columns: {
     col1: ["recipeName", "lote", "elaborationDate", "expirationDate", "ingredientsList"],
@@ -420,6 +421,11 @@ const mergeLabelConfig = (rawConfig) => {
       return isNaN(n) || n < 0 ? DEFAULT_LABEL_CONFIG.elementSpacing : n;
     })(),
     showAllergenIcons: Boolean(config.showAllergenIcons),
+    allergenIconSize: (() => {
+      const parsed = parseFloat(config.allergenIconSize);
+      if (isNaN(parsed) || parsed < 2) return DEFAULT_LABEL_CONFIG.allergenIconSize;
+      return Math.min(30, parsed);
+    })(),
     columnsCount: parseInt(config.columnsCount) || 1,
     fontSize: parseInt(config.fontSize) || 14
   };
@@ -3889,8 +3895,14 @@ export default function ClientDashboard() {
           if (targetRecipe.allergens && targetRecipe.allergens.length > 0) {
             if (config.showAllergenIcons) {
               const isCompactLabel = docHeightMM <= 35 || columnWidth <= 45;
-              const iconSizeMM = isCompactLabel ? 5 : 7;
-              const iconGapMM = isCompactLabel ? 1 : 1.5;
+              const parsedIconSize = parseFloat(config.allergenIconSize);
+              const rawIconSizeMM =
+                !isNaN(parsedIconSize) && parsedIconSize >= 2
+                  ? parsedIconSize
+                  : (isCompactLabel ? 5 : 7);
+              const iconSizeMM = Math.min(rawIconSizeMM, columnWidth);
+              const iconGapMM = Math.max(0.6, Math.min(2, iconSizeMM * 0.22));
+              const iconPixelRes = Math.max(120, Math.round(iconSizeMM * 22));
 
               let iconX = startX;
               let iconY = Math.max(marginTopMM, currentY - baselineAscenderMM);
@@ -3901,7 +3913,7 @@ export default function ClientDashboard() {
                   iconY += iconSizeMM + iconGapMM;
                 }
                 try {
-                  const iconDataUrl = getAllergenIconDataUrl(aKey, 120);
+                  const iconDataUrl = getAllergenIconDataUrl(aKey, iconPixelRes);
                   if (iconDataUrl) {
                     doc.addImage(iconDataUrl, "PNG", iconX, iconY, iconSizeMM, iconSizeMM);
                   }
@@ -23892,7 +23904,11 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
         isNaN(parsedElementSpacing) || parsedElementSpacing < 0
           ? DEFAULT_LABEL_CONFIG.elementSpacing
           : parsedElementSpacing,
-      showAllergenIcons: Boolean(localConfig.showAllergenIcons)
+      showAllergenIcons: Boolean(localConfig.showAllergenIcons),
+      allergenIconSize: (() => {
+        const parsed = parseFloat(localConfig.allergenIconSize);
+        return isNaN(parsed) || parsed < 2 ? DEFAULT_LABEL_CONFIG.allergenIconSize : Math.min(30, parsed);
+      })()
     });
     onClose();
   };
@@ -24362,6 +24378,29 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
                 </div>
               </label>
             </div>
+
+            {localConfig.showAllergenIcons && (
+              <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px dashed var(--border)' }}>
+                <label className="input-label" style={{ fontWeight: '700', fontSize: '0.88rem' }}>
+                  {t('vitrina_labels.allergen_icon_size_label') || "Tamaño de los iconos de alérgenos (mm)"}
+                </label>
+                <select
+                  className="input-field"
+                  value={localConfig.allergenIconSize ?? 7}
+                  onChange={(e) => setLocalConfig({ ...localConfig, allergenIconSize: parseFloat(e.target.value) || 7 })}
+                  style={{ padding: '0.65rem', maxWidth: '240px', fontSize: '0.88rem' }}
+                >
+                  {[3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20].map((sz) => (
+                    <option key={sz} value={sz}>
+                      {sz} mm {sz === 7 ? `(${t('common.default') || "Por defecto"})` : ""}
+                    </option>
+                  ))}
+                </select>
+                <p style={{ margin: '0.3rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  {t('vitrina_labels.allergen_icon_size_desc') || "Controla el diámetro en milímetros de cada icono circular de alérgeno."}
+                </p>
+              </div>
+            )}
           </section>
 
           {/* Label Columns UI */}

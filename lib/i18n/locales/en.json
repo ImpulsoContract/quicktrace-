@@ -2770,7 +2770,9 @@
     "margin_top_label": "Top margin (px)",
     "margin_horizontal_label": "Side margin (px)",
     "element_spacing_label": "Spacing between elements (px)",
-    "element_spacing_desc": "Vertical spacing in pixels between one element and the next (use 0 px to place them as close as possible)."
+    "element_spacing_desc": "Vertical spacing in pixels between one element and the next (use 0 px to place them as close as possible).",
+    "allergen_icon_size_label": "Allergen icon size (mm)",
+    "allergen_icon_size_desc": "Controls the diameter in millimeters of each circular allergen icon."
   },
   "elaboration_packaging": {
     "btn_package": "Package",

@@ -2765,7 +2765,9 @@
     "margin_top_label": "Marge supérieure (px)",
     "margin_horizontal_label": "Marge latérale (px)",
     "element_spacing_label": "Espace entre les éléments (px)",
-    "element_spacing_desc": "Espacement vertical en pixels entre un élément et le suivant (utilisez 0 px pour les rapprocher au maximum)."
+    "element_spacing_desc": "Espacement vertical en pixels entre un élément et le suivant (utilisez 0 px pour les rapprocher au maximum).",
+    "allergen_icon_size_label": "Taille des icônes d'allergènes (mm)",
+    "allergen_icon_size_desc": "Contrôle le diamètre en millimètres de chaque icône circulaire d'allergène."
   },
   "elaboration_packaging": {
     "btn_package": "Conditionner",

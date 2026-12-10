@@ -27,7 +27,8 @@ export const DEFAULT_VITRINA_LABEL_CONFIG = {
   recipeNameFontSize: 18,
   priceFontSize: 24,
   generalFontSize: 10,
-  showAllergenIcons: true
+  showAllergenIcons: true,
+  allergenIconSize: 7
 };
 
 export const mergeVitrinaLabelConfig = (rawConfig, profile = null) => {
@@ -96,7 +97,12 @@ export const mergeVitrinaLabelConfig = (rawConfig, profile = null) => {
       if (isNaN(parsed) || parsed < 4) return 10;
       return Math.max(4, Math.min(20, Math.round(parsed / 2) * 2));
     })(),
-    showAllergenIcons: config.showAllergenIcons !== undefined ? Boolean(config.showAllergenIcons) : true
+    showAllergenIcons: config.showAllergenIcons !== undefined ? Boolean(config.showAllergenIcons) : true,
+    allergenIconSize: (() => {
+      const parsed = parseFloat(config.allergenIconSize);
+      if (isNaN(parsed) || parsed < 2) return DEFAULT_VITRINA_LABEL_CONFIG.allergenIconSize;
+      return Math.min(30, parsed);
+    })()
   };
 };
 
@@ -153,7 +159,11 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
       },
       marginTop: isNaN(parsedMarginTop) || parsedMarginTop < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginTop : parsedMarginTop,
       marginHorizontal: isNaN(parsedMarginHorizontal) || parsedMarginHorizontal < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.marginHorizontal : parsedMarginHorizontal,
-      elementSpacing: isNaN(parsedElementSpacing) || parsedElementSpacing < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.elementSpacing : parsedElementSpacing
+      elementSpacing: isNaN(parsedElementSpacing) || parsedElementSpacing < 0 ? DEFAULT_VITRINA_LABEL_CONFIG.elementSpacing : parsedElementSpacing,
+      allergenIconSize: (() => {
+        const parsed = parseFloat(localConfig.allergenIconSize);
+        return isNaN(parsed) || parsed < 2 ? DEFAULT_VITRINA_LABEL_CONFIG.allergenIconSize : Math.min(30, parsed);
+      })()
     });
     onClose();
   };
@@ -792,6 +802,29 @@ export default function VitrinaLabelConfigModal({ config, onClose, onSave, lates
                   </span>
                 </div>
               </label>
+
+              {localConfig.showAllergenIcons && (
+                <div style={{ marginTop: "0.85rem", paddingTop: "0.85rem", borderTop: "1px dashed #e2e8f0" }}>
+                  <label className="input-label" style={{ fontWeight: "700", fontSize: "0.86rem" }}>
+                    {t("vitrina_labels.allergen_icon_size_label") || "Tamaño de los iconos de alérgenos (mm)"}
+                  </label>
+                  <select
+                    className="input-field"
+                    value={localConfig.allergenIconSize ?? 7}
+                    onChange={(e) => setLocalConfig({ ...localConfig, allergenIconSize: parseFloat(e.target.value) || 7 })}
+                    style={{ padding: "0.6rem", maxWidth: "240px", fontSize: "0.88rem" }}
+                  >
+                    {[3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20].map((sz) => (
+                      <option key={sz} value={sz}>
+                        {sz} mm {sz === 7 ? `(${t("common.default") || "Por defecto"})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                    {t("vitrina_labels.allergen_icon_size_desc") || "Controla el diámetro en milímetros de cada icono circular de alérgeno."}
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 
