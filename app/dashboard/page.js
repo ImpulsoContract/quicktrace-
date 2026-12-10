@@ -51,6 +51,7 @@ import PrintLabelModal from "@/components/PrintLabelModal";
 import MenuConfigModal from "@/components/MenuConfigModal";
 import WorkerPerformanceModal from "@/components/WorkerPerformanceModal";
 import { generateVitrinaLabelPDF } from "@/lib/vitrinaLabelGenerator";
+import { getAllergenIconDataUrl } from "@/lib/allergenIcons";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import JsBarcode from "jsbarcode";
@@ -359,6 +360,8 @@ const DEFAULT_LABEL_CONFIG = {
     format: 'list'
   },
   fontSize: 14,
+  elementSpacing: 8,
+  showAllergenIcons: false,
   columnsCount: 1,
   columns: {
     col1: ["recipeName", "lote", "elaborationDate", "expirationDate", "ingredientsList"],
@@ -393,6 +396,14 @@ const mergeLabelConfig = (rawConfig) => {
       width: parseInt(config.dimensions?.width) || 100, 
       height: parseInt(config.dimensions?.height) || 50 
     },
+    elementSpacing: (() => {
+      if (config.elementSpacing === "" || config.elementSpacing === null || config.elementSpacing === undefined) {
+        return DEFAULT_LABEL_CONFIG.elementSpacing;
+      }
+      const n = parseInt(config.elementSpacing, 10);
+      return isNaN(n) || n < 0 ? DEFAULT_LABEL_CONFIG.elementSpacing : n;
+    })(),
+    showAllergenIcons: Boolean(config.showAllergenIcons),
     columnsCount: parseInt(config.columnsCount) || 1,
     fontSize: parseInt(config.fontSize) || 14
   };
@@ -3671,7 +3682,10 @@ export default function ClientDashboard() {
         ? elaboration.recipe.customLabelIngredients
         : foundRecipe?.customLabelIngredients) ?? "",
       name: elaboration?.recipe?.name || foundRecipe?.name || elaboration?.name || "Elaboración",
-      expiryType: elaboration?.recipe?.expiryType || foundRecipe?.expiryType || "EXPIRATION"
+      expiryType: elaboration?.recipe?.expiryType || foundRecipe?.expiryType || "EXPIRATION",
+      allergens: elaboration?.recipe?.allergens?.length
+        ? elaboration.recipe.allergens
+        : (foundRecipe?.allergens || elaboration?.allergens || [])
     };
     
     let storedWidth = parseInt(config.dimensions?.width);
@@ -3696,7 +3710,17 @@ export default function ClientDashboard() {
 
     const fontSize = config.fontSize || 14;
     const mmFactor = 0.3528; // Constant to convert points to mm
-    const lineHeightMM = (fontSize + 2) * mmFactor;
+    const pxToMM = 25.4 / 96; // 1 CSS px ≈ 0.264583 mm
+    const elementSpacingPx =
+      config.elementSpacing !== undefined &&
+      config.elementSpacing !== null &&
+      !isNaN(Number(config.elementSpacing))
+        ? Math.max(0, Number(config.elementSpacing))
+        : DEFAULT_LABEL_CONFIG.elementSpacing;
+    const elementSpacingMM = elementSpacingPx * pxToMM;
+    const lineLeadingPt = elementSpacingPx <= 2 ? 0.8 : 2;
+    const lineHeightMM = (fontSize + lineLeadingPt) * mmFactor;
+    const baselineAscenderMM = fontSize * mmFactor * 0.75;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(fontSize);
     doc.setTextColor(0, 0, 0);
@@ -3834,20 +3858,47 @@ export default function ClientDashboard() {
           break;
         case 'allergens':
           if (targetRecipe.allergens && targetRecipe.allergens.length > 0) {
-            const allergensList = Array.isArray(translatedData?.allergens) && translatedData.allergens.length > 0
-              ? translatedData.allergens.join(', ')
-              : targetRecipe.allergens.map(a => t(`allergens.list.${a}`) || a).join(', ');
-            const titleTxt = `${trLabels.allergensPrefix || t('allergens.prefix_label') || "Alérgenos: "}${allergensList}`;
-            doc.setFont("helvetica", "bold");
-            const lines = doc.splitTextToSize(titleTxt, columnWidth);
-            doc.text(lines, startX, currentY);
-            currentY += (lines.length * lineHeightMM);
+            if (config.showAllergenIcons) {
+              const isCompactLabel = docHeightMM <= 35 || columnWidth <= 45;
+              const iconSizeMM = isCompactLabel ? 5 : 7;
+              const iconGapMM = isCompactLabel ? 1 : 1.5;
+
+              let iconX = startX;
+              let iconY = Math.max(margin, currentY - baselineAscenderMM);
+
+              targetRecipe.allergens.forEach((aKey) => {
+                if (iconX + iconSizeMM > startX + columnWidth + 0.01 && iconX > startX) {
+                  iconX = startX;
+                  iconY += iconSizeMM + iconGapMM;
+                }
+                try {
+                  const iconDataUrl = getAllergenIconDataUrl(aKey, 120);
+                  if (iconDataUrl) {
+                    doc.addImage(iconDataUrl, "PNG", iconX, iconY, iconSizeMM, iconSizeMM);
+                  }
+                } catch (err) {
+                  console.error("Error drawing allergen icon in product label PDF:", err);
+                }
+                iconX += iconSizeMM + iconGapMM;
+              });
+
+              currentY = iconY + iconSizeMM + baselineAscenderMM;
+            } else {
+              const allergensList = Array.isArray(translatedData?.allergens) && translatedData.allergens.length > 0
+                ? translatedData.allergens.join(', ')
+                : targetRecipe.allergens.map(a => t(`allergens.list.${a}`) || a).join(', ');
+              const titleTxt = `${trLabels.allergensPrefix || t('allergens.prefix_label') || "Alérgenos: "}${allergensList}`;
+              doc.setFont("helvetica", "bold");
+              const lines = doc.splitTextToSize(titleTxt, columnWidth);
+              doc.text(lines, startX, currentY);
+              currentY += (lines.length * lineHeightMM);
+            }
           }
           break;
         case 'nutritionalTable':
           const nInfo = targetRecipe;
           if (nInfo.energyValue || nInfo.fats || nInfo.carbohydrates || nInfo.proteins || nInfo.salt) {
-            currentY += 2;
+            if (elementSpacingMM > 0) currentY += Math.min(2, elementSpacingMM);
             doc.setFont("helvetica", "bold");
             doc.setFontSize(Math.max(2, fontSize - 2));
             const titleTxt = doc.splitTextToSize(trLabels.nutritionalTitle || t('traceability_form.label_nutritional_title') || "Información nutricional\n(Valores medios por 100g)", columnWidth - 2);
@@ -3969,8 +4020,9 @@ export default function ClientDashboard() {
               const barcodeWidthMM = 35;
               const barcodeHeightMM = 15;
               const bcrX = startX + (columnWidth - barcodeWidthMM) / 2;
-              doc.addImage(barcodeDataUrl, 'JPEG', bcrX, currentY, barcodeWidthMM, barcodeHeightMM);
-              currentY += barcodeHeightMM + 5;
+              const bcrY = Math.max(margin, currentY - baselineAscenderMM);
+              doc.addImage(barcodeDataUrl, 'JPEG', bcrX, bcrY, barcodeWidthMM, barcodeHeightMM);
+              currentY = bcrY + barcodeHeightMM + baselineAscenderMM;
             } catch (err) {
               console.error("Failed to generate label barcode:", err);
             }
@@ -4030,7 +4082,7 @@ export default function ClientDashboard() {
       }
       
       if (currentY > initialY) {
-        currentY += 2;
+        currentY += elementSpacingMM;
       }
       return currentY;
     };
@@ -23790,12 +23842,18 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const parsedElementSpacing = parseInt(localConfig.elementSpacing, 10);
     onSave({
       ...localConfig,
       dimensions: {
         width: parseInt(localConfig.dimensions?.width, 10) || 100,
         height: parseInt(localConfig.dimensions?.height, 10) || 50
-      }
+      },
+      elementSpacing:
+        isNaN(parsedElementSpacing) || parsedElementSpacing < 0
+          ? DEFAULT_LABEL_CONFIG.elementSpacing
+          : parsedElementSpacing,
+      showAllergenIcons: Boolean(localConfig.showAllergenIcons)
     });
     onClose();
   };
@@ -24055,6 +24113,34 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
                   onChange={(e) => setLocalConfig({...localConfig, dimensions: {...(localConfig.dimensions || {}), height: e.target.value === "" ? "" : (parseInt(e.target.value, 10) || "")}})}
                 />
               </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label className="input-label" style={{ fontWeight: '700' }}>
+                  {t('modals.label_element_spacing') || "Espacio entre elementos (px)"}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  className="input-field"
+                  value={localConfig.elementSpacing ?? ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "") {
+                      setLocalConfig({ ...localConfig, elementSpacing: "" });
+                    } else {
+                      const parsed = parseInt(val, 10);
+                      if (!isNaN(parsed) && parsed >= 0) {
+                        setLocalConfig({ ...localConfig, elementSpacing: parsed });
+                      }
+                    }
+                  }}
+                  style={{ maxWidth: '240px' }}
+                />
+                <p style={{ margin: '0.3rem 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  {t('modals.label_element_spacing_desc') || "Separación vertical en píxeles entre un elemento y el siguiente (usa 0 px para juntarlos al máximo)."}
+                </p>
+              </div>
             </div>
           </section>
 
@@ -24119,6 +24205,75 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
                   {t('modals.format_desc')}
                 </div>
               </div>
+            </div>
+          </section>
+
+          {/* Visualización de Alérgenos (Texto vs Iconos) */}
+          <section style={{ background: '#f8fafc', padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border)', marginBottom: '2rem', marginTop: '-1rem' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: '800', marginBottom: '0.35rem', color: 'var(--corp-green)' }}>
+              {t('modals.allergens_display_title') || "Visualización de alérgenos"}
+            </h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', marginBottom: '1rem' }}>
+              {t('modals.allergens_display_desc') || "Elige si quieres imprimir los alérgenos como listado de texto o como iconos circulares gráficos."}
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '0.7rem',
+                  padding: '0.9rem 1rem',
+                  borderRadius: '0.75rem',
+                  background: !localConfig.showAllergenIcons ? 'rgba(66, 98, 22, 0.06)' : 'white',
+                  border: !localConfig.showAllergenIcons ? '2px solid var(--corp-green)' : '1px solid var(--border)',
+                  cursor: 'pointer'
+                }}
+              >
+                <input
+                  type="radio"
+                  name="productLabelAllergenDisplay"
+                  checked={!localConfig.showAllergenIcons}
+                  onChange={() => setLocalConfig({ ...localConfig, showAllergenIcons: false })}
+                  style={{ marginTop: '0.2rem', accentColor: 'var(--corp-green)' }}
+                />
+                <div>
+                  <span style={{ fontWeight: '700', fontSize: '0.9rem', display: 'block', color: 'var(--text-main)' }}>
+                    {t('modals.allergens_display_text') || "Con texto"}
+                  </span>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    {t('modals.allergens_display_text_desc') || "Muestra los alérgenos en texto (ej.: Alérgenos: Gluten, Huevos)."}
+                  </span>
+                </div>
+              </label>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '0.7rem',
+                  padding: '0.9rem 1rem',
+                  borderRadius: '0.75rem',
+                  background: localConfig.showAllergenIcons ? 'rgba(66, 98, 22, 0.06)' : 'white',
+                  border: localConfig.showAllergenIcons ? '2px solid var(--corp-green)' : '1px solid var(--border)',
+                  cursor: 'pointer'
+                }}
+              >
+                <input
+                  type="radio"
+                  name="productLabelAllergenDisplay"
+                  checked={Boolean(localConfig.showAllergenIcons)}
+                  onChange={() => setLocalConfig({ ...localConfig, showAllergenIcons: true })}
+                  style={{ marginTop: '0.2rem', accentColor: 'var(--corp-green)' }}
+                />
+                <div>
+                  <span style={{ fontWeight: '700', fontSize: '0.9rem', display: 'block', color: 'var(--text-main)' }}>
+                    {t('modals.allergens_display_icons') || "Con iconos"}
+                  </span>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    {t('modals.allergens_display_icons_desc') || "Muestra pictogramas circulares gráficos como en la etiqueta de vitrina."}
+                  </span>
+                </div>
+              </label>
             </div>
           </section>
 

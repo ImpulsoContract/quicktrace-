@@ -790,7 +790,15 @@
     "vitrina_labels_title": "Etiquetas de vitrina",
     "vitrina_labels_desc": "Etiquetas personalizadas para expositores y vitrinas con logo, precio destacado, iconos de alérgenos y texto libre.",
     "show_ingredients_label": "Mostrar etiqueta \"INGREDIENTES\"",
-    "show_ingredients_label_desc": "Muestra el título \"INGREDIENTES\" antes del listado de ingredientes."
+    "show_ingredients_label_desc": "Muestra el título \"INGREDIENTES\" antes del listado de ingredientes.",
+    "label_element_spacing": "Espacio entre elementos (px)",
+    "label_element_spacing_desc": "Separación vertical en píxeles entre un elemento y el siguiente (usa 0 px para juntarlos al máximo).",
+    "allergens_display_title": "Visualización de alérgenos",
+    "allergens_display_desc": "Elige si quieres imprimir los alérgenos como listado de texto o como iconos circulares gráficos.",
+    "allergens_display_text": "Con texto",
+    "allergens_display_text_desc": "Muestra los alérgenos en texto (ej.: Alérgenos: Gluten, Huevos).",
+    "allergens_display_icons": "Con iconos",
+    "allergens_display_icons_desc": "Muestra pictogramas circulares gráficos como en la etiqueta de vitrina."
   },
   "workers": {
     "title": "Gestión de Trabajadores",

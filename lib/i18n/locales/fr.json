@@ -786,7 +786,15 @@
     "vitrina_labels_title": "Étiquettes de vitrine",
     "vitrina_labels_desc": "Étiquettes personnalisées pour vitrines et comptoirs avec logo, prix mis en avant, icônes d'allergènes et texte libre.",
     "show_ingredients_label": "Afficher le libellé « INGRÉDIENTS »",
-    "show_ingredients_label_desc": "Affiche le titre « INGRÉDIENTS » avant la liste des ingrédients."
+    "show_ingredients_label_desc": "Affiche le titre « INGRÉDIENTS » avant la liste des ingrédients.",
+    "label_element_spacing": "Espace entre les éléments (px)",
+    "label_element_spacing_desc": "Espacement vertical en pixels entre un élément et le suivant (utilisez 0 px pour les rapprocher au maximum).",
+    "allergens_display_title": "Affichage des allergènes",
+    "allergens_display_desc": "Choisissez d'imprimer les allergènes sous forme de texte ou d'icônes circulaires graphiques.",
+    "allergens_display_text": "Avec texte",
+    "allergens_display_text_desc": "Affiche les allergènes en texte (ex. : Allergènes : Gluten, Œufs).",
+    "allergens_display_icons": "Avec icônes",
+    "allergens_display_icons_desc": "Affiche des pictogrammes circulaires graphiques comme sur l'étiquette vitrine."
   },
   "workers": {
     "title": "Gestion des Travailleurs",

@@ -790,7 +790,15 @@
     "vitrina_labels_title": "Showcase labels",
     "vitrina_labels_desc": "Custom display and showcase labels with logo, highlighted price, allergen icons, and free text.",
     "show_ingredients_label": "Show \"INGREDIENTS\" label",
-    "show_ingredients_label_desc": "Displays the \"INGREDIENTS\" heading before the ingredients list."
+    "show_ingredients_label_desc": "Displays the \"INGREDIENTS\" heading before the ingredients list.",
+    "label_element_spacing": "Spacing between elements (px)",
+    "label_element_spacing_desc": "Vertical spacing in pixels between one element and the next (use 0 px to place them as close as possible).",
+    "allergens_display_title": "Allergens display",
+    "allergens_display_desc": "Choose whether to print allergens as a text list or as circular graphic icons.",
+    "allergens_display_text": "With text",
+    "allergens_display_text_desc": "Displays allergens as text (e.g., Allergens: Gluten, Eggs).",
+    "allergens_display_icons": "With icons",
+    "allergens_display_icons_desc": "Displays circular graphic pictograms like on the showcase label."
   },
   "workers": {
     "title": "Worker Management",
