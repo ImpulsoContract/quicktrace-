@@ -360,6 +360,7 @@ const DEFAULT_LABEL_CONFIG = {
     format: 'list'
   },
   fontSize: 14,
+  recipeNameFontSize: 16,
   marginTop: 6,
   marginHorizontal: 6,
   elementSpacing: 8,
@@ -427,7 +428,13 @@ const mergeLabelConfig = (rawConfig) => {
       return Math.min(30, parsed);
     })(),
     columnsCount: parseInt(config.columnsCount) || 1,
-    fontSize: parseInt(config.fontSize) || 14
+    fontSize: parseInt(config.fontSize) || 14,
+    recipeNameFontSize: (() => {
+      const baseFont = parseInt(config.fontSize, 10) || 14;
+      const parsed = parseInt(config.recipeNameFontSize, 10);
+      if (isNaN(parsed) || parsed < 2) return Math.min(32, baseFont + 2);
+      return Math.max(2, Math.min(32, parsed));
+    })()
   };
 };
 
@@ -3795,13 +3802,19 @@ export default function ClientDashboard() {
       doc.setTextColor(0, 0, 0);
 
       switch (elKey) {
-        case 'recipeName':
+        case 'recipeName': {
+          const recipeNameFontSize = parseInt(config.recipeNameFontSize, 10) || (fontSize + 2);
+          const recipeNameLineHeightMM = (recipeNameFontSize + lineLeadingPt) * mmFactor;
+          const recipeNameAscenderMM = recipeNameFontSize * mmFactor * 0.75;
+          const extraAscenderMM = Math.max(0, recipeNameAscenderMM - baselineAscenderMM);
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(fontSize + 2); 
+          doc.setFontSize(recipeNameFontSize);
           const nameLines = doc.splitTextToSize(translatedData?.recipeName || targetRecipe.name || elaboration.name || "Elaboración", columnWidth);
-          doc.text(nameLines, startX, currentY);
-          currentY += (nameLines.length * lineHeightMM);
+          const drawY = currentY + extraAscenderMM;
+          doc.text(nameLines, startX, drawY);
+          currentY = drawY + (nameLines.length * recipeNameLineHeightMM);
           break;
+        }
         case 'lote':
           doc.setFont("helvetica", "bold");
           doc.text(`${trLabels.lote || t('dashboard.lote')}:`, startX, currentY);
@@ -23908,7 +23921,8 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
       allergenIconSize: (() => {
         const parsed = parseFloat(localConfig.allergenIconSize);
         return isNaN(parsed) || parsed < 2 ? DEFAULT_LABEL_CONFIG.allergenIconSize : Math.min(30, parsed);
-      })()
+      })(),
+      recipeNameFontSize: parseInt(localConfig.recipeNameFontSize, 10) || ((parseInt(localConfig.fontSize, 10) || 14) + 2)
     });
     onClose();
   };
@@ -24524,18 +24538,40 @@ function LabelConfigModal({ config, onClose, onSave, latestElaboration, onGenera
           </section>
 
           {/* Font Size */}
-          <section>
+          <section style={{ background: '#f8fafc', padding: '1.5rem', borderRadius: '1rem', border: '1px solid var(--border)' }}>
             <h3 style={{ fontSize: '1rem', fontWeight: '800', marginBottom: '1rem', color: 'var(--corp-green)' }}>{t('modals.labels_font_size')}</h3>
-            <select 
-              className="input-field" 
-              value={localConfig.fontSize} 
-              onChange={(e) => setLocalConfig({...localConfig, fontSize: parseInt(e.target.value)})}
-              style={{ padding: '0.75rem' }}
-            >
-              {[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(size => (
-                <option key={size} value={size}>{size}px</option>
-              ))}
-            </select>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div>
+                <label className="input-label" style={{ fontWeight: '700' }}>
+                  {t('vitrina_labels.recipe_name_font_size') || "Tamaño del nombre de la receta"}
+                </label>
+                <select 
+                  className="input-field" 
+                  value={localConfig.recipeNameFontSize ?? ((localConfig.fontSize || 14) + 2)} 
+                  onChange={(e) => setLocalConfig({...localConfig, recipeNameFontSize: parseInt(e.target.value, 10)})}
+                  style={{ padding: '0.75rem' }}
+                >
+                  {[4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32].map(size => (
+                    <option key={size} value={size}>{size}px</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="input-label" style={{ fontWeight: '700' }}>
+                  {t('vitrina_labels.general_font_size_title') || "Tamaño de letra general"}
+                </label>
+                <select 
+                  className="input-field" 
+                  value={localConfig.fontSize} 
+                  onChange={(e) => setLocalConfig({...localConfig, fontSize: parseInt(e.target.value, 10)})}
+                  style={{ padding: '0.75rem' }}
+                >
+                  {[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map(size => (
+                    <option key={size} value={size}>{size}px</option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </section>
 
           <footer style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
