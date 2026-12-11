@@ -2116,7 +2116,17 @@
     "select_linked_recipe_placeholder": "Seleziona ricetta di elaborazione propria...",
     "search_linked_recipe_placeholder": "Cerca ricetta...",
     "no_other_recipes_available": "Non ci sono ancora altre ricette create.",
-    "missing_linked_recipe_error": "Seleziona la ricetta di elaborazione propria per l’ingrediente «{name}»."
+    "missing_linked_recipe_error": "Seleziona la ricetta di elaborazione propria per l’ingrediente «{name}».",
+    "liquid_solid_title": "Percentuale di liquidi e solidi",
+    "liquid_solid_desc": "Calcola con IA la proporzione approssimativa di ingredienti liquidi e solidi di questa ricetta. Il risultato viene salvato automaticamente e incluso come grafico nella scheda tecnica PDF.",
+    "liquid_solid_generate_btn": "Genera la percentuale di liquidi e solidi",
+    "liquid_solid_regenerate_btn": "Rigenera la percentuale di liquidi e solidi",
+    "liquid_solid_calculating_btn": "Calcolo liquidi e solidi...",
+    "liquid_solid_liquids": "Liquidi",
+    "liquid_solid_solids": "Solidi",
+    "liquid_solid_saved_ok": "Percentuale di liquidi e solidi calcolata e salvata correttamente.",
+    "liquid_solid_pdf_section": "PROPORZIONE DI LIQUIDI E SOLIDI",
+    "liquid_solid_chart_title": "Proporzione di liquidi e solidi"
   },
   "oil_collection": {
     "title": "Ritiro oli di frittura",

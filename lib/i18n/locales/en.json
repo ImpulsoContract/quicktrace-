@@ -2121,7 +2121,17 @@
     "select_linked_recipe_placeholder": "Select own elaboration recipe...",
     "search_linked_recipe_placeholder": "Search recipe...",
     "no_other_recipes_available": "No other recipes created yet.",
-    "missing_linked_recipe_error": "Please select the linked own elaboration recipe for the ingredient \"{name}\"."
+    "missing_linked_recipe_error": "Please select the linked own elaboration recipe for the ingredient \"{name}\".",
+    "liquid_solid_title": "Liquid and solid percentage",
+    "liquid_solid_desc": "Calculate with AI the approximate ratio of liquid and solid ingredients in this recipe. The result is saved automatically and shown graphically in the PDF technical sheet.",
+    "liquid_solid_generate_btn": "Generate liquid and solid percentage",
+    "liquid_solid_regenerate_btn": "Regenerate liquid and solid percentage",
+    "liquid_solid_calculating_btn": "Calculating liquids and solids...",
+    "liquid_solid_liquids": "Liquids",
+    "liquid_solid_solids": "Solids",
+    "liquid_solid_saved_ok": "Liquid and solid percentage calculated and saved successfully.",
+    "liquid_solid_pdf_section": "LIQUID AND SOLID RATIO",
+    "liquid_solid_chart_title": "Liquid and solid ratio"
   },
   "oil_collection": {
     "title": "Frying oil collection",

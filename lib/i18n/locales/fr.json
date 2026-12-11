@@ -2116,7 +2116,17 @@
     "select_linked_recipe_placeholder": "Sélectionner une recette propre...",
     "search_linked_recipe_placeholder": "Rechercher une recette...",
     "no_other_recipes_available": "Aucune autre recette créée pour le moment.",
-    "missing_linked_recipe_error": "Veuillez sélectionner la recette d’élaboration propre pour l’ingrédient « {name} »."
+    "missing_linked_recipe_error": "Veuillez sélectionner la recette d’élaboration propre pour l’ingrédient « {name} ».",
+    "liquid_solid_title": "Pourcentage de liquides et solides",
+    "liquid_solid_desc": "Calculez par IA la proportion approximative d'ingrédients liquides et solides de cette recette. Le résultat est enregistré automatiquement et affiché en graphique dans la fiche technique PDF.",
+    "liquid_solid_generate_btn": "Générer le pourcentage de liquides et solides",
+    "liquid_solid_regenerate_btn": "Régénérer le pourcentage de liquides et solides",
+    "liquid_solid_calculating_btn": "Calcul des liquides et solides...",
+    "liquid_solid_liquids": "Liquides",
+    "liquid_solid_solids": "Solides",
+    "liquid_solid_saved_ok": "Pourcentage de liquides et solides calculé et enregistré avec succès.",
+    "liquid_solid_pdf_section": "PROPORTION DE LIQUIDES ET SOLIDES",
+    "liquid_solid_chart_title": "Proportion de liquides et solides"
   },
   "oil_collection": {
     "title": "Collecte des huiles de friture",

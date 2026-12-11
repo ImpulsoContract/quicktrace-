@@ -52,6 +52,7 @@ import MenuConfigModal from "@/components/MenuConfigModal";
 import WorkerPerformanceModal from "@/components/WorkerPerformanceModal";
 import { generateVitrinaLabelPDF } from "@/lib/vitrinaLabelGenerator";
 import { getAllergenIconDataUrl } from "@/lib/allergenIcons";
+import { renderLiquidSolidChartDataUrl } from "@/lib/recipeCharts";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import JsBarcode from "jsbarcode";
@@ -1410,7 +1411,10 @@ export default function ClientDashboard() {
       salt: recipe.salt || "",
       allergens: recipe.allergens || [],
       useCustomLabelIngredients: !!recipe.useCustomLabelIngredients,
-      customLabelIngredients: recipe.customLabelIngredients || ""
+      customLabelIngredients: recipe.customLabelIngredients || "",
+      liquidPercentage: recipe.liquidPercentage !== undefined ? recipe.liquidPercentage : null,
+      solidPercentage: recipe.solidPercentage !== undefined ? recipe.solidPercentage : null,
+      liquidSolidBreakdown: recipe.liquidSolidBreakdown || null
     });
     setIsRecipeManageModalOpen(true);
   };
@@ -3619,6 +3623,60 @@ export default function ClientDashboard() {
         currentY = doc.lastAutoTable.finalY + 6;
       }
 
+      // 5b. Section: Liquid vs Solid Ratio (Graphical Chart if calculated)
+      const hasLiquidSolidData =
+        recipe.liquidPercentage !== null &&
+        recipe.liquidPercentage !== undefined &&
+        recipe.solidPercentage !== null &&
+        recipe.solidPercentage !== undefined;
+
+      if (hasLiquidSolidData) {
+        const chartHeightMM = Math.round(contentWidth * (320 / 960) * 10) / 10;
+        if (currentY + chartHeightMM + 24 > pageHeight - 16) {
+          doc.addPage();
+          currentY = 16;
+        }
+
+        drawSectionHeader(
+          `5. ${t('recipes.liquid_solid_pdf_section') || "PROPORCIÓN DE LÍQUIDOS Y SÓLIDOS"}`
+        );
+
+        try {
+          const chartUrl = renderLiquidSolidChartDataUrl(
+            recipe.liquidPercentage,
+            recipe.solidPercentage,
+            {
+              liquidLabel: t('recipes.liquid_solid_liquids') || "Líquidos",
+              solidLabel: t('recipes.liquid_solid_solids') || "Sólidos",
+              title: t('recipes.liquid_solid_chart_title') || "Proporción de líquidos y sólidos",
+            }
+          );
+          if (chartUrl) {
+            doc.addImage(chartUrl, 'PNG', margin, currentY, contentWidth, chartHeightMM);
+            currentY += chartHeightMM + 3;
+          }
+        } catch (chartErr) {
+          console.error("Error rendering liquid/solid chart in technical sheet PDF:", chartErr);
+        }
+
+        if (recipe.liquidSolidBreakdown?.summary) {
+          autoTable(doc, {
+            body: [[
+              {
+                content: recipe.liquidSolidBreakdown.summary,
+                styles: { textColor: [71, 85, 105], fontSize: 8.2, fontStyle: 'italic', cellPadding: 2.5 }
+              }
+            ]],
+            startY: currentY,
+            theme: 'plain',
+            margin: { left: margin, right: margin }
+          });
+          currentY = doc.lastAutoTable.finalY + 5;
+        } else {
+          currentY += 3;
+        }
+      }
+
       // 6. Section: Elaboration Instructions (if any)
       if (recipe.elaborationInstructions && recipe.elaborationInstructions.trim()) {
         if (currentY > pageHeight - 50) {
@@ -3626,7 +3684,10 @@ export default function ClientDashboard() {
           currentY = 16;
         }
 
-        drawSectionHeader(t('recipes.instructions_section') || "5. PROCESO DE ELABORACIÓN / MODO DE EMPLEO");
+        const instrTitle = hasLiquidSolidData
+          ? `6. ${(t('recipes.instructions_section') || "5. PROCESO DE ELABORACIÓN / MODO DE EMPLEO").replace(/^\d+\.\s*/, "")}`
+          : (t('recipes.instructions_section') || "5. PROCESO DE ELABORACIÓN / MODO DE EMPLEO");
+        drawSectionHeader(instrTitle);
 
         autoTable(doc, {
           body: [[
@@ -14509,6 +14570,30 @@ export default function ClientDashboard() {
           goodsReceipts={goodsReceipts}
           profile={profile}
           onRequireEmailVerification={handleRequireEmailVerification}
+          onLiquidSolidUpdated={(recipeId, updatedData) => {
+            setRecipes(prev =>
+              prev.map(r =>
+                r.id === recipeId
+                  ? {
+                      ...r,
+                      liquidPercentage: updatedData.liquidPercentage,
+                      solidPercentage: updatedData.solidPercentage,
+                      liquidSolidBreakdown: updatedData.liquidSolidBreakdown
+                    }
+                  : r
+              )
+            );
+            setEditingRecipe(prev =>
+              prev && prev.id === recipeId
+                ? {
+                    ...prev,
+                    liquidPercentage: updatedData.liquidPercentage,
+                    solidPercentage: updatedData.solidPercentage,
+                    liquidSolidBreakdown: updatedData.liquidSolidBreakdown
+                  }
+                : prev
+            );
+          }}
         />
       )}
 
@@ -21946,7 +22031,7 @@ function NutritionAiDisclaimerModal({ isOpen, onClose, onAccept }) {
   );
 }
 
-function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, isEditing, editingRecipeId = null, onAddIngredient, onRemoveIngredient, onIngredientChange, recipes = [], goodsReceipts = [], profile, onRequireEmailVerification }) {
+function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, isEditing, editingRecipeId = null, onAddIngredient, onRemoveIngredient, onIngredientChange, recipes = [], goodsReceipts = [], profile, onRequireEmailVerification, onLiquidSolidUpdated }) {
   const { t } = useI18n();
   const [isAiScanOpen, setIsAiScanOpen] = useState(false);
   const [aiSuccessMsg, setAiSuccessMsg] = useState(null);
@@ -21957,7 +22042,72 @@ function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, 
   const [isDisclaimerOpen, setIsDisclaimerOpen] = useState(false);
   const [isCalculatingNutrition, setIsCalculatingNutrition] = useState(false);
   const [nutritionFeedback, setNutritionFeedback] = useState(null);
+  const [isCalculatingLiquidSolid, setIsCalculatingLiquidSolid] = useState(false);
+  const [liquidSolidFeedback, setLiquidSolidFeedback] = useState(null);
   const [goodsList, setGoodsList] = useState([]);
+
+  const handleGenerateLiquidSolid = async () => {
+    if (!editingRecipeId) return;
+    if (profile?.emailVerified === false) {
+      onRequireEmailVerification?.("generar el porcentaje de líquidos y sólidos con IA");
+      return;
+    }
+
+    const validIngredients = (formData.ingredients || []).filter(
+      (ing) => ing && ing.name && String(ing.name).trim() !== ""
+    );
+    if (validIngredients.length === 0) {
+      setLiquidSolidFeedback({
+        type: "error",
+        message: t('recipes.liquid_solid_no_ingredients') || "Añade al menos un ingrediente antes de calcular el porcentaje."
+      });
+      return;
+    }
+
+    setIsCalculatingLiquidSolid(true);
+    setLiquidSolidFeedback(null);
+    try {
+      const res = await fetch(`/api/client/recipes/${editingRecipeId}/liquid-solid`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipeName: formData.name,
+          ingredients: validIngredients
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        if (json.emailNotVerified) {
+          onRequireEmailVerification?.("generar el porcentaje de líquidos y sólidos con IA");
+          return;
+        }
+        throw new Error(json.error || "Error al calcular el porcentaje de líquidos y sólidos.");
+      }
+
+      const result = json.data;
+      setFormData(prev => ({
+        ...prev,
+        liquidPercentage: result.liquidPercentage,
+        solidPercentage: result.solidPercentage,
+        liquidSolidBreakdown: result.liquidSolidBreakdown
+      }));
+      if (onLiquidSolidUpdated) {
+        onLiquidSolidUpdated(editingRecipeId, result);
+      }
+      setLiquidSolidFeedback({
+        type: "success",
+        message: t('recipes.liquid_solid_saved_ok') || "Porcentaje de líquidos y sólidos calculado y guardado correctamente."
+      });
+    } catch (err) {
+      console.error("Error generating liquid/solid ratio:", err);
+      setLiquidSolidFeedback({
+        type: "error",
+        message: err.message || "Error al calcular el porcentaje de líquidos y sólidos."
+      });
+    } finally {
+      setIsCalculatingLiquidSolid(false);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -23307,6 +23457,262 @@ function RecipeManageModal({ onClose, onSubmit, formData, setFormData, loading, 
                 </div>
               </label>
             </div>
+
+            {/* Porcentaje de Líquidos y Sólidos (solo al editar una receta existente) */}
+            {isEditing && editingRecipeId && (
+              <div
+                style={{
+                  marginTop: '1.5rem',
+                  background: '#f8fafc',
+                  padding: '1.35rem 1.5rem',
+                  borderRadius: '1rem',
+                  border: '1px solid var(--border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1rem'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <div>
+                    <h3 style={{ fontSize: '1rem', fontWeight: '800', color: 'var(--corp-green)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      <Droplets size={18} style={{ color: '#0284c7' }} />
+                      {t('recipes.liquid_solid_title') || "Porcentaje de líquidos y sólidos"}
+                    </h3>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', margin: '0.35rem 0 0 0', lineHeight: 1.45 }}>
+                      {t('recipes.liquid_solid_desc') || "Calcula con IA la proporción aproximada de ingredientes líquidos y sólidos de esta receta. El resultado se guarda automáticamente y se incluye en gráfico en la ficha técnica PDF."}
+                    </p>
+                  </div>
+                </div>
+
+                {formData.liquidPercentage !== null &&
+                  formData.liquidPercentage !== undefined &&
+                  formData.solidPercentage !== null &&
+                  formData.solidPercentage !== undefined && (() => {
+                    const liq = Math.max(0, Math.min(100, Number(formData.liquidPercentage) || 0));
+                    const sol = Math.max(0, Math.min(100, Number(formData.solidPercentage) || 0));
+                    const radius = 38;
+                    const circumference = 2 * Math.PI * radius;
+                    const liqDash = (liq / 100) * circumference;
+                    const breakdownItems = Array.isArray(formData.liquidSolidBreakdown?.items)
+                      ? formData.liquidSolidBreakdown.items
+                      : [];
+
+                    return (
+                      <div
+                        style={{
+                          background: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '0.85rem',
+                          padding: '1rem 1.15rem',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.9rem'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+                          {/* Donut SVG Chart */}
+                          <div style={{ position: 'relative', width: '96px', height: '96px', flexShrink: 0 }}>
+                            <svg width="96" height="96" viewBox="0 0 96 96">
+                              <circle
+                                cx="48"
+                                cy="48"
+                                r={radius}
+                                fill="none"
+                                stroke="#426216"
+                                strokeWidth="14"
+                              />
+                              <circle
+                                cx="48"
+                                cy="48"
+                                r={radius}
+                                fill="none"
+                                stroke="#0284c7"
+                                strokeWidth="14"
+                                strokeDasharray={`${liqDash} ${circumference}`}
+                                transform="rotate(-90 48 48)"
+                              />
+                            </svg>
+                            <div
+                              style={{
+                                position: 'absolute',
+                                inset: 0,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                lineHeight: 1.1
+                              }}
+                            >
+                              <span style={{ fontSize: '0.86rem', fontWeight: '800', color: '#0f172a' }}>
+                                {(liq >= sol ? liq : sol).toFixed(1)}%
+                              </span>
+                              <span style={{ fontSize: '0.62rem', fontWeight: '700', color: '#64748b' }}>
+                                {liq >= sol
+                                  ? (t('recipes.liquid_solid_liquids') || "Líquidos")
+                                  : (t('recipes.liquid_solid_solids') || "Sólidos")}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Proportional Bar + Legend */}
+                          <div style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                            <div
+                              style={{
+                                width: '100%',
+                                height: '22px',
+                                borderRadius: '999px',
+                                overflow: 'hidden',
+                                display: 'flex',
+                                background: '#e2e8f0'
+                              }}
+                            >
+                              {liq > 0 && (
+                                <div
+                                  style={{
+                                    width: `${liq}%`,
+                                    background: '#0284c7',
+                                    color: '#ffffff',
+                                    fontSize: '0.72rem',
+                                    fontWeight: '800',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                >
+                                  {liq >= 14 ? `${liq.toFixed(1)}%` : ""}
+                                </div>
+                              )}
+                              {sol > 0 && (
+                                <div
+                                  style={{
+                                    width: `${sol}%`,
+                                    background: '#426216',
+                                    color: '#ffffff',
+                                    fontSize: '0.72rem',
+                                    fontWeight: '800',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                >
+                                  {sol >= 14 ? `${sol.toFixed(1)}%` : ""}
+                                </div>
+                              )}
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+                              <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '0.65rem', padding: '0.55rem 0.75rem' }}>
+                                <div style={{ fontSize: '0.74rem', fontWeight: '700', color: '#0369a1', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#0284c7', display: 'inline-block' }} />
+                                  {t('recipes.liquid_solid_liquids') || "Líquidos"}
+                                </div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#0284c7', marginTop: '0.1rem' }}>
+                                  {liq.toFixed(1)}%
+                                </div>
+                              </div>
+                              <div style={{ background: '#f7fee7', border: '1px solid #bef264', borderRadius: '0.65rem', padding: '0.55rem 0.75rem' }}>
+                                <div style={{ fontSize: '0.74rem', fontWeight: '700', color: '#3f6212', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#426216', display: 'inline-block' }} />
+                                  {t('recipes.liquid_solid_solids') || "Sólidos"}
+                                </div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#426216', marginTop: '0.1rem' }}>
+                                  {sol.toFixed(1)}%
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {formData.liquidSolidBreakdown?.summary && (
+                          <p style={{ margin: 0, fontSize: '0.82rem', color: '#334155', lineHeight: 1.45 }}>
+                            {formData.liquidSolidBreakdown.summary}
+                          </p>
+                        )}
+
+                        {breakdownItems.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                            {breakdownItems.map((it, idx) => (
+                              <span
+                                key={idx}
+                                style={{
+                                  fontSize: '0.74rem',
+                                  fontWeight: '600',
+                                  padding: '0.2rem 0.55rem',
+                                  borderRadius: '999px',
+                                  background: it.type === 'liquid' ? '#e0f2fe' : '#ecfccb',
+                                  color: it.type === 'liquid' ? '#0369a1' : '#3f6212',
+                                  border: `1px solid ${it.type === 'liquid' ? '#bae6fd' : '#bef264'}`
+                                }}
+                              >
+                                {it.name}
+                                {it.estimatedGrams ? ` (~${it.estimatedGrams}g)` : ""}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                {liquidSolidFeedback && (
+                  <div
+                    style={{
+                      padding: '0.7rem 0.9rem',
+                      borderRadius: '0.65rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      background: liquidSolidFeedback.type === 'success' ? '#f0fdf4' : '#fef2f2',
+                      border: `1px solid ${liquidSolidFeedback.type === 'success' ? '#bbf7d0' : '#fecaca'}`,
+                      color: liquidSolidFeedback.type === 'success' ? '#166534' : '#991b1b',
+                      fontSize: '0.83rem',
+                      fontWeight: '600'
+                    }}
+                  >
+                    {liquidSolidFeedback.type === 'success' ? <Check size={16} /> : <AlertCircle size={16} />}
+                    <span style={{ flex: 1 }}>{liquidSolidFeedback.message}</span>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={handleGenerateLiquidSolid}
+                    disabled={isCalculatingLiquidSolid}
+                    style={{
+                      padding: '0.78rem 1.35rem',
+                      borderRadius: '0.75rem',
+                      border: 'none',
+                      background: isCalculatingLiquidSolid
+                        ? '#94a3b8'
+                        : 'linear-gradient(135deg, #0284c7 0%, #426216 100%)',
+                      color: '#ffffff',
+                      fontWeight: '700',
+                      fontSize: '0.88rem',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.55rem',
+                      cursor: isCalculatingLiquidSolid ? 'not-allowed' : 'pointer',
+                      boxShadow: isCalculatingLiquidSolid ? 'none' : '0 4px 12px rgba(2, 132, 199, 0.25)'
+                    }}
+                  >
+                    {isCalculatingLiquidSolid ? (
+                      <>
+                        <Loader2 className="animate-spin" size={17} />
+                        {t('recipes.liquid_solid_calculating_btn') || "Calculando líquidos y sólidos..."}
+                      </>
+                    ) : (
+                      <>
+                        <Droplets size={17} />
+                        {formData.liquidPercentage !== null && formData.liquidPercentage !== undefined
+                          ? (t('recipes.liquid_solid_regenerate_btn') || "Regenerar porcentaje de líquidos y sólidos")
+                          : (t('recipes.liquid_solid_generate_btn') || "Generar el porcentaje de líquidos y sólidos")}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', borderTop: '1px solid var(--border)', paddingTop: '1.5rem' }}>

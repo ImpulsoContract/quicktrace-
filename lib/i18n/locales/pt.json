@@ -2115,7 +2115,17 @@
     "select_linked_recipe_placeholder": "Selecionar receita de elaboração própria...",
     "search_linked_recipe_placeholder": "Pesquisar receita...",
     "no_other_recipes_available": "Ainda não existem outras receitas criadas.",
-    "missing_linked_recipe_error": "Por favor, selecione a receita de elaboração própria para o ingrediente \"{name}\"."
+    "missing_linked_recipe_error": "Por favor, selecione a receita de elaboração própria para o ingrediente \"{name}\".",
+    "liquid_solid_title": "Percentagem de líquidos e sólidos",
+    "liquid_solid_desc": "Calcule com IA a proporção aproximada de ingredientes líquidos e sólidos desta receita. O resultado é guardado automaticamente e apresentado em gráfico na ficha técnica PDF.",
+    "liquid_solid_generate_btn": "Gerar a percentagem de líquidos e sólidos",
+    "liquid_solid_regenerate_btn": "Regenerar percentagem de líquidos e sólidos",
+    "liquid_solid_calculating_btn": "A calcular líquidos e sólidos...",
+    "liquid_solid_liquids": "Líquidos",
+    "liquid_solid_solids": "Sólidos",
+    "liquid_solid_saved_ok": "Percentagem de líquidos e sólidos calculada e guardada com sucesso.",
+    "liquid_solid_pdf_section": "PROPORÇÃO DE LÍQUIDOS E SÓLIDOS",
+    "liquid_solid_chart_title": "Proporção de líquidos e sólidos"
   },
   "oil_collection": {
     "title": "Recolha de óleos de fritura",

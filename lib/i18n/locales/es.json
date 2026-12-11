@@ -2121,7 +2121,17 @@
     "select_linked_recipe_placeholder": "Seleccionar receta de elaboración propia...",
     "search_linked_recipe_placeholder": "Buscar receta...",
     "no_other_recipes_available": "No hay otras recetas creadas todavía.",
-    "missing_linked_recipe_error": "Por favor, selecciona la receta de elaboración propia para el ingrediente \"{name}\"."
+    "missing_linked_recipe_error": "Por favor, selecciona la receta de elaboración propia para el ingrediente \"{name}\".",
+    "liquid_solid_title": "Porcentaje de líquidos y sólidos",
+    "liquid_solid_desc": "Calcula con IA la proporción aproximada de ingredientes líquidos y sólidos de esta receta. El resultado se guarda automáticamente y se incluye en gráfico en la ficha técnica PDF.",
+    "liquid_solid_generate_btn": "Generar el porcentaje de líquidos y sólidos",
+    "liquid_solid_regenerate_btn": "Regenerar porcentaje de líquidos y sólidos",
+    "liquid_solid_calculating_btn": "Calculando líquidos y sólidos...",
+    "liquid_solid_liquids": "Líquidos",
+    "liquid_solid_solids": "Sólidos",
+    "liquid_solid_saved_ok": "Porcentaje de líquidos y sólidos calculado y guardado correctamente.",
+    "liquid_solid_pdf_section": "PROPORCIÓN DE LÍQUIDOS Y SÓLIDOS",
+    "liquid_solid_chart_title": "Proporción de líquidos y sólidos"
   },
   "oil_collection": {
     "title": "Retirada de aceites de fritura",

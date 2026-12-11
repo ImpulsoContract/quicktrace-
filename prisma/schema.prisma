@@ -316,6 +316,11 @@ model Recipe {
   proteins      String?
   salt          String?
 
+  // Liquid / solid ratio analysis (AI)
+  liquidPercentage     Float?
+  solidPercentage      Float?
+  liquidSolidBreakdown Json?
+
   allergens String[] @default([])
 
   productFamilyId Int?
